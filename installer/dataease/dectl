@@ -37,23 +37,23 @@ if [[ ! ${DE_EXTERNAL_MYSQL} ]] || [ ${DE_EXTERNAL_MYSQL} = "false" ]; then
 fi
 
 function usage() {
-   echo "Zanebi 控制脚本"
+   echo "ZaneBI 控制脚本"
    echo
    echo "Usage: "
    echo "  ./dectl [COMMAND] [ARGS...]"
    echo "  ./dectl --help"
    echo
    echo "Commands: "
-   echo "  status       查看 Zanebi 服务运行状态"
-   echo "  start        启动 Zanebi 服务"
-   echo "  stop         停止 Zanebi 服务"
-   echo "  restart      重启 Zanebi 服务"
-   echo "  reload       重新加载 Zanebi 服务"
-   echo "  uninstall    卸载 Zanebi 服务"
-   echo "  upgrade      升级 Zanebi 服务"
-   echo "  version      查看 Zanebi 版本信息"
-   echo "  clear-images 清理 Zanebi 旧版本的相关镜像"
-   echo "  clear-logs   清理 Zanebi 历史日志以及 Doris 临时日志"
+   echo "  status       查看 ZaneBI 服务运行状态"
+   echo "  start        启动 ZaneBI 服务"
+   echo "  stop         停止 ZaneBI 服务"
+   echo "  restart      重启 ZaneBI 服务"
+   echo "  reload       重新加载 ZaneBI 服务"
+   echo "  uninstall    卸载 ZaneBI 服务"
+   echo "  upgrade      升级 ZaneBI 服务"
+   echo "  version      查看 ZaneBI 版本信息"
+   echo "  clear-images 清理 ZaneBI 旧版本的相关镜像"
+   echo "  clear-logs   清理 ZaneBI 历史日志以及 Doris 临时日志"
 }
 function _healthcheck() {
    echo
@@ -62,12 +62,12 @@ function _healthcheck() {
       sleep 3
       http_code=$(curl -sILw "%{http_code}\n" http://localhost:${DE_PORT} -o /dev/null)
       if [[ $http_code == 000 ]];then
-         echo "Zanebi 服务状态 : 正在启动"
+         echo "ZaneBI 服务状态 : 正在启动"
       elif [[ $http_code == 200 ]];then
-         echo "Zanebi 服务状态 : 正常运行"
+         echo "ZaneBI 服务状态 : 正常运行"
          break;
       else
-         echo -e "Zanebi 服务状态 : \033[31m无法访问\033[0m"
+         echo -e "ZaneBI 服务状态 : \033[31m无法访问\033[0m"
          exit 1
       fi
    done
@@ -75,7 +75,7 @@ function _healthcheck() {
 }
 function status() {
    echo
-   echo "Zanebi 容器运行状态"
+   echo "ZaneBI 容器运行状态"
    cd ${DE_BASE}/dataease; ${compose_cmd} ${compose_files} ps
    
    echo
@@ -91,10 +91,10 @@ function status() {
    du -Sh ${DE_BASE}/dataease/logs/
 
    echo
-   echo "Zanebi 运行目录及文件大小 : " 
+   echo "ZaneBI 运行目录及文件大小 : " 
    du -sh ${DE_BASE}
    echo
-   echo "Zanebi 运行目录使用情况 : " 
+   echo "ZaneBI 运行目录使用情况 : " 
    df -H ${DE_BASE}
    
    echo
@@ -102,7 +102,7 @@ function status() {
    available_disk=${available_disk%?}
    percent_disk=${percent_disk%?}
       if [[ $available_disk < 2.0 ]] && [[ $percent_disk > 85 ]];then
-      echo -e "\033[31m[警告] Zanebi 运行目录所在磁盘剩余空间不足 2G 且磁盘使用率超过 85%，Apache Doris 可能无法正常启动!\033[0m"
+      echo -e "\033[31m[警告] ZaneBI 运行目录所在磁盘剩余空间不足 2G 且磁盘使用率超过 85%，Apache Doris 可能无法正常启动!\033[0m"
    fi
 
    _healthcheck
@@ -166,7 +166,7 @@ function clear_images() {
    fi
 }
 function clear_logs() {
-   echo "开始清理 Zanebi 历史日志"
+   echo "开始清理 ZaneBI 历史日志"
    rm -rf ${DE_BASE}/dataease/logs/dataease/history/*
    echo "清理完毕"
 

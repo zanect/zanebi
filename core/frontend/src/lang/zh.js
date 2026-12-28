@@ -437,8 +437,8 @@ export default {
     name_is_required: '用户名为必填',
     password_is_required: '密码为必填',
     help_document_link: '帮助文档链接无效',
-    such_as_dataeasedataease: '请输入登录页面标题，比如：Zanebi',
-    for_example_dataease: '请输入系统名称，比如：Zanebi',
+    such_as_dataeasedataease: '请输入登录页面标题，比如：ZaneBI',
+    for_example_dataease: '请输入系统名称，比如：ZaneBI',
     time_is_required: '开始时间为必填',
     it_takes_effect: '卸载并重启服务器之后才能生效',
     uninstall_the_plugin: '确定卸载该插件？',
@@ -2855,16 +2855,16 @@ export default {
     panel: '仪表板',
     log_delete_tips: '确定删除该条应用记录吗？',
     log_resource_delete_tips: '删除相关资源（删除后不可恢复）',
-    file_error_tips: '未找到相关数据文件，当前文件可能不是Zanebi应用文件，或者文件已经损坏',
+    file_error_tips: '未找到相关数据文件，当前文件可能不是ZaneBI应用文件，或者文件已经损坏',
     app_export: '应用导出',
     app_version: '应用版本',
-    program_version: 'Zanebi最低版本',
+    program_version: 'ZaneBI最低版本',
     creator: '作者',
     export: '导出'
   },
 
   logout: {
-    oidc_logout_error: 'OIDC退出失败，是否继续退出Zanebi？',
+    oidc_logout_error: 'OIDC退出失败，是否继续退出ZaneBI？',
     cas_logout_error: 'CAS服务异常，请联系管理员！'
   },
   watermark: {

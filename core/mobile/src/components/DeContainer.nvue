@@ -30,7 +30,7 @@
 		},
 		onShareAppMessage() {
 			return {
-				title: '欢迎体验Zanebi',
+				title: '欢迎体验ZaneBI',
 				path: '/pages/tabBar/home/index'
 			}
 		},

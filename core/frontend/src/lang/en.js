@@ -436,8 +436,8 @@ export default {
     name_is_required: 'User name is required',
     password_is_required: 'Password is required',
     help_document_link: 'Invalid help document link',
-    such_as_dataeasedataease: 'Please enter the login page title, such as: Zanebi',
-    for_example_dataease: 'Please enter the system name, for example: Zanebi',
+    such_as_dataeasedataease: 'Please enter the login page title, such as: ZaneBI',
+    for_example_dataease: 'Please enter the system name, for example: ZaneBI',
     time_is_required: 'Start time is required',
     delete_this_task: 'Are you sure to delete this task?',
     it_takes_effect: 'Uninstall and restart the server before it takes effect',
@@ -2862,16 +2862,16 @@ export default {
     panel: 'Panel',
     log_delete_tips: 'Are you sure to delete this application record?',
     log_resource_delete_tips: 'Delete related resources (irrecoverable after deletion)',
-    file_error_tips: 'The relevant data file is not found. The current file may not be a Zanebi application file, or the file may be damaged ',
+    file_error_tips: 'The relevant data file is not found. The current file may not be a ZaneBI application file, or the file may be damaged ',
     app_export: 'Application export',
     app_version: 'Application version',
-    program_version: 'Zanebi minimum version',
+    program_version: 'ZaneBI minimum version',
     creator: 'Author',
     export: 'Export'
   },
 
   logout: {
-    oidc_logout_error: 'OIDC failed to exit, do you continue to exit Zanebi?',
+    oidc_logout_error: 'OIDC failed to exit, do you continue to exit ZaneBI?',
     cas_logout_error: 'The CAS service is abnormal, please contact the administrator!'
   },
   watermark: {

@@ -1,6 +1,6 @@
-# Zanebi 离线安装包工程
+# ZaneBI 离线安装包工程
 
-本工程提供 Zanebi 的离线安装脚本与容器编排模板，包含应用、MySQL、Apache Doris 与 Kettle 组件的部署配置。
+本工程提供 ZaneBI 的离线安装脚本与容器编排模板，包含应用、MySQL、Apache Doris 与 Kettle 组件的部署配置。
 
 ## 目录说明
 

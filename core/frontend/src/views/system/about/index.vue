@@ -8,7 +8,7 @@
         slot="header"
         class="clearfix license-header"
       >
-        <span class="license-header-title">Zanebi</span>
+        <span class="license-header-title">ZaneBI</span>
       </div>
       <div class="license-content">
         <div v-if="license.status === 'Fail'">{{ $t('about.invalid_license') }}</div>

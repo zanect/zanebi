@@ -74,8 +74,8 @@ public class Knife4jConfiguration implements BeanPostProcessor {
 
     private ApiInfo apiInfo() {
         return new ApiInfoBuilder()
-                .title("Zanebi")
-                .description("Zanebi 数据可视化分析平台")
+                .title("ZaneBI")
+                .description("ZaneBI 数据可视化分析平台")
                 .version(version)
                 .build();
     }

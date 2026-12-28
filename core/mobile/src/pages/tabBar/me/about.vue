@@ -6,7 +6,7 @@
     <swiper  class="swiper-box" style="flex: 1;" :duration="300" >
         <swiper-item class="swiper-item" >
             <view class="uni-center brand-box">
-                <text class="brand-title">Zanebi</text>
+                <text class="brand-title">ZaneBI</text>
             </view>
             <view class="person-lic">
                   

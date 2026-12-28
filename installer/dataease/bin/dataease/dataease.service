@@ -1,24 +1,24 @@
 #!/bin/bash
 # chkconfig: 2345 10 90
-# description: Zanebi service
+# description: ZaneBI service
 
-function startZanebi
+function startZaneBI
 {
     dectl reload
 }
 
-function stopZanebi
+function stopZaneBI
 {
     dectl uninstall
 }
 
-function restartZanebi
+function restartZaneBI
 {
-    stopZanebi
-    startZanebi
+    stopZaneBI
+    startZaneBI
 }
 
-function statusZanebi
+function statusZaneBI
 {
     dectl status
 }
@@ -26,16 +26,16 @@ function statusZanebi
 export HOSTNAME=$HOSTNAME
 case "$1" in
         start)
-                startZanebi
+                startZaneBI
                 ;;
         stop)
-                stopZanebi
+                stopZaneBI
                 ;;
         restart)
-                restartZanebi
+                restartZaneBI
                 ;;
         status)
-                statusZanebi
+                statusZaneBI
                 ;;
         *)
                 echo "Usage: $0 {start|stop|restart|status}"

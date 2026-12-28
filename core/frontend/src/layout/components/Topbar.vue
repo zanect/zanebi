@@ -6,7 +6,7 @@
     >
       <svg-icon
         v-if="!logoUrl && axiosFinished"
-        icon-class="Zanebi"
+        icon-class="ZaneBI"
         custom-class="top-nav-logo-icon"
       />
       <img

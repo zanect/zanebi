@@ -1,7 +1,7 @@
 {
   "name": "zanebi",
   "version": "1.18.12",
-  "description": "zanebi frontend",
+  "description": "ZaneBI frontend",
   "private": true,
   "scripts": {
     "serve": "vue-cli-service serve",

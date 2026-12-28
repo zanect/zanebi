@@ -19,6 +19,6 @@ public class ApplicationCloseEventListener implements ApplicationListener<Contex
 
         if (ObjectUtils.isNotEmpty(cacheManager))
             cacheManager.shutdown();
-        LogUtil.info("Zanebi is stopping");
+        LogUtil.info("ZaneBI is stopping");
     }
 }

@@ -5,7 +5,7 @@ title: "[Bug]"
 labels: 状态:待处理
 ---
 
-**Zanebi 版本**
+**ZaneBI 版本**
 
 
 **运行方式(安装包运行 or 源码运行 ?)**

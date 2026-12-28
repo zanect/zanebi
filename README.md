@@ -1,6 +1,6 @@
-# Zanebi
+# ZaneBI
 
-Zanebi 是基于 DataEase v1.18.12 的非官方二次开发项目。
+ZaneBI 是基于 DataEase v1.18.12 的非官方二次开发项目。
 
 ## 原始项目
 

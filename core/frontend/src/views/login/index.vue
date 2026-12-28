@@ -33,7 +33,7 @@
               <div class="login-logo">
                 <svg-icon
                   v-if="!loginLogoUrl && axiosFinished"
-                  icon-class="Zanebi"
+                  icon-class="ZaneBI"
                   custom-class="login-logo-icon"
                 />
                 <img
@@ -52,7 +52,7 @@
                 v-else
                 class="login-welcome"
               >
-                {{ $t('login.welcome') + (uiInfo && uiInfo['ui.title'] && uiInfo['ui.title'].paramValue || ' Zanebi') }}
+                {{ $t('login.welcome') + (uiInfo && uiInfo['ui.title'] && uiInfo['ui.title'].paramValue || ' ZaneBI') }}
               </div>
               <div class="login-form">
                 <el-form-item v-if="radioTypes.length > 1">
