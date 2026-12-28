@@ -44,6 +44,7 @@ public class ChartViewDTO extends ChartViewWithBLOBs {
 
     private long totalPage;
     private long totalItems;
+    private Long pageSize;
     private int datasetMode;
     private String datasourceType;
 }

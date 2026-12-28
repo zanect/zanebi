@@ -23,6 +23,9 @@ public class QueryGuard {
     @Value("${dataease.query.max-concurrent:2}")
     private int maxConcurrent;
 
+    @Value("${dataease.query.pull-page-size:500}")
+    private long pullPageSize;
+
     @Value("${dataease.query.acquire-timeout-ms:10000}")
     private long acquireTimeoutMs;
 
@@ -59,6 +62,10 @@ public class QueryGuard {
 
     public long getPullRowLimit() {
         return maxRows > 0 ? maxRows + 1 : 0;
+    }
+
+    public long getPullPageSize() {
+        return pullPageSize > 0 ? pullPageSize : 500;
     }
 
     public long estimateRowBytes(String[] row) {

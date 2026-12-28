@@ -1311,6 +1311,7 @@
               ref="dynamicChart"
               :chart-id="chart.id"
               :chart="chart"
+              :load-more="loadMoreTableData"
               class="chart-class"
               @onChartClick="chartClick"
             />
@@ -1318,6 +1319,7 @@
               v-else-if="httpRequest.status && chart.type && chart.type.includes('table') && renderComponent() === 'echarts' && chart.type !== 'table-pivot'"
               :show-summary="chart.type === 'table-normal'"
               :chart="chart"
+              :load-more="loadMoreTableData"
               class="table-class"
             />
             <label-normal
@@ -1863,6 +1865,8 @@ export default {
       bus: bus,
       positionActiveNames: 'positionAdjust',
       loading: false,
+      dataRequestVersion: 0,
+      pullAppendTokenSeq: 0,
       table: {},
       dimension: [],
       quota: [],
@@ -2599,6 +2603,7 @@ export default {
     },
     getData(id) {
       if (id) {
+        this.dataRequestVersion += 1
         ajaxGetDataOnly(id, this.panelInfo.id, {
           filter: [],
           drill: this.drillClickDimensionList,
@@ -2645,6 +2650,43 @@ export default {
       } else {
         this.view = {}
       }
+    },
+    loadMoreTableData(id, page, pageSize, token) {
+      const version = this.dataRequestVersion
+      return ajaxGetDataOnly(id, this.panelInfo.id, {
+        filter: [],
+        drill: this.drillClickDimensionList,
+        queryFrom: 'panel',
+        goPage: page,
+        pageSize: pageSize
+      }).then(response => {
+        if (!response.success) {
+          throw new Error(response.message || 'load more failed')
+        }
+        if (version !== this.dataRequestVersion) {
+          return { rows: [], stale: true }
+        }
+        const data = response.data || {}
+        const incoming = (data.data && data.data.tableRow) || []
+        const existing = (this.chart.data && this.chart.data.tableRow) || []
+        const appendToken = token || ++this.pullAppendTokenSeq
+        const newChart = {
+          ...this.chart,
+          data: {
+            ...this.chart.data,
+            tableRow: existing.concat(incoming)
+          },
+          __pullAppendToken: appendToken
+        }
+        this.chart = newChart
+        this.data = newChart.data
+        return {
+          rows: incoming,
+          totalLoaded: existing.length + incoming.length,
+          resultMode: data.resultMode || this.chart.resultMode,
+          resultCount: data.resultCount != null ? data.resultCount : this.chart.resultCount
+        }
+      })
     },
     getChart(id, queryFrom = 'panel_edit') {
       if (id) {

@@ -689,30 +689,29 @@ public class ChartViewService {
         Map<String, Object> mapAttr = gson.fromJson(view.getCustomAttr(), Map.class);
         Map<String, Object> mapSize = (Map<String, Object>) mapAttr.get("size");
         if (StringUtils.equalsIgnoreCase(view.getType(), "table-info") && table.getMode() == 0) {
-            if (StringUtils.equalsIgnoreCase((String) mapSize.get("tablePageMode"), "page") && !chartExtRequest.getExcelExportFlag()) {
+            String tablePageMode = mapSize == null ? null : (String) mapSize.get("tablePageMode");
+            boolean pageMode = StringUtils.isEmpty(tablePageMode) || StringUtils.equalsIgnoreCase(tablePageMode, "page");
+            if (pageMode && !chartExtRequest.getExcelExportFlag()) {
                 if (chartExtRequest.getGoPage() == null) {
                     chartExtRequest.setGoPage(1L);
                 }
                 if (chartExtRequest.getPageSize() == null) {
-                    String pageSize = (String) mapSize.get("tablePageSize");
-                    chartExtRequest.setPageSize(Math.min(Long.parseLong(pageSize), view.getResultCount().longValue()));
+                    String pageSize = mapSize == null ? null : (String) mapSize.get("tablePageSize");
+                    long defaultSize = StringUtils.isEmpty(pageSize) ? 20L : Long.parseLong(pageSize);
+                    long resultCount = view.getResultCount() == null ? defaultSize : view.getResultCount().longValue();
+                    chartExtRequest.setPageSize(Math.min(defaultSize, resultCount));
                 }
-            } else {
-                if (StringUtils.equalsIgnoreCase(view.getResultMode(), "custom")) {
-                    long resultCount = view.getResultCount() == null ? 0L : view.getResultCount().longValue();
-                    long pullLimit = queryGuard.getPullRowLimit();
-                    chartExtRequest.setGoPage(1L);
-                    chartExtRequest.setPageSize(pullLimit > 0 ? Math.min(resultCount, pullLimit) : resultCount);
-                } else {
-                    long pullLimit = queryGuard.getPullRowLimit();
-                    if (pullLimit > 0) {
-                        chartExtRequest.setGoPage(1L);
-                        chartExtRequest.setPageSize(pullLimit);
-                    } else {
-                        chartExtRequest.setGoPage(null);
-                        chartExtRequest.setPageSize(null);
-                    }
-                }
+            } else if (!chartExtRequest.getExcelExportFlag()) {
+                long page = chartExtRequest.getGoPage() == null ? 1L : Math.max(1L, chartExtRequest.getGoPage());
+                long requestedSize = chartExtRequest.getPageSize() == null || chartExtRequest.getPageSize() <= 0
+                        ? queryGuard.getPullPageSize() : chartExtRequest.getPageSize();
+                chartExtRequest.setGoPage(page);
+                chartExtRequest.setPageSize(requestedSize);
+            } else if (StringUtils.equalsIgnoreCase(view.getResultMode(), "custom")) {
+                long resultCount = view.getResultCount() == null ? 0L : view.getResultCount().longValue();
+                long pullLimit = queryGuard.getPullRowLimit();
+                chartExtRequest.setGoPage(1L);
+                chartExtRequest.setPageSize(pullLimit > 0 ? Math.min(resultCount, pullLimit) : resultCount);
             }
         } else {
             chartExtRequest.setGoPage(null);
@@ -1064,13 +1063,7 @@ public class ChartViewService {
         String totalPageSql = null;
         PageInfo pageInfo = new PageInfo();
         pageInfo.setGoPage(chartExtRequest.getGoPage());
-        if (StringUtils.equalsIgnoreCase(view.getResultMode(), "custom")) {
-            if (StringUtils.equalsIgnoreCase(view.getType(), "table-info") && table.getMode() == 0) {
-                pageInfo.setPageSize(Math.min(view.getResultCount() - (chartExtRequest.getGoPage() - 1) * chartExtRequest.getPageSize(), chartExtRequest.getPageSize()));
-            }
-        } else {
-            pageInfo.setPageSize(chartExtRequest.getPageSize());
-        }
+        pageInfo.setPageSize(chartExtRequest.getPageSize());
 
         List<ChartViewFieldDTO> detailFieldList = new ArrayList<>();
         String detailFieldSql = null;
@@ -1181,7 +1174,8 @@ public class ChartViewService {
                     }
                 }
             }
-            if (StringUtils.isNotEmpty(totalPageSql) && StringUtils.equalsIgnoreCase((String) mapSize.get("tablePageMode"), "page")) {
+            String totalPageMode = mapSize == null ? null : (String) mapSize.get("tablePageMode");
+            if (StringUtils.isNotEmpty(totalPageSql) && (StringUtils.isEmpty(totalPageMode) || StringUtils.equalsIgnoreCase(totalPageMode, "page"))) {
                 datasourceRequest.setQuery(totalPageSql);
                 datasourceRequest.setTotalPageFlag(true);
                 java.util.List<java.lang.String[]> tmpData = datasourceProvider.getData(datasourceRequest);
@@ -1199,6 +1193,24 @@ public class ChartViewService {
             datasourceRequest.setYAxis(yAxisForRequest);
             datasourceRequest.setTotalPageFlag(false);
             data = datasourceProvider.getData(datasourceRequest);
+            if (StringUtils.equalsIgnoreCase(view.getType(), "table-info") && table.getMode() == 0 && !chartExtRequest.getExcelExportFlag()) {
+                long maxRows = queryGuard.getMaxRows();
+                long allowed;
+                if (StringUtils.equalsIgnoreCase(view.getResultMode(), "custom")) {
+                    long resultCount = view.getResultCount() == null ? 0L : view.getResultCount().longValue();
+                    allowed = maxRows > 0 ? Math.min(resultCount, maxRows) : resultCount;
+                } else {
+                    allowed = maxRows > 0 ? maxRows : Long.MAX_VALUE;
+                }
+                long page = chartExtRequest.getGoPage() == null ? 1L : Math.max(1L, chartExtRequest.getGoPage());
+                long pageSize = chartExtRequest.getPageSize() == null ? queryGuard.getPullPageSize() : chartExtRequest.getPageSize();
+                long offset = page - 1 > (pageSize == 0 ? 0 : Long.MAX_VALUE / pageSize)
+                        ? Long.MAX_VALUE : (page - 1) * pageSize;
+                long remaining = offset >= allowed ? 0L : allowed - offset;
+                if (data != null && data.size() > remaining) {
+                    data = new ArrayList<>(data.subList(0, (int) Math.min(data.size(), remaining)));
+                }
+            }
             if (CollectionUtils.isNotEmpty(assistFields)) {
                 datasourceAssistRequest.setQuery(assistSQL(datasourceRequest.getQuery(), assistFields, ds));
                 logger.info(datasourceAssistRequest.getQuery());
@@ -1389,7 +1401,8 @@ public class ChartViewService {
         Map<String, Object> map = new TreeMap<>();
         // 图表组件可再扩展
         Map<String, Object> mapChart = new HashMap<>();
-        if (StringUtils.equalsIgnoreCase(view.getRender(), "echarts")) {
+        boolean tableChart = StringUtils.containsIgnoreCase(view.getType(), "table");
+        if (!tableChart && StringUtils.equalsIgnoreCase(view.getRender(), "echarts")) {
             if (StringUtils.containsIgnoreCase(view.getType(), "stack")) {
                 mapChart = ChartDataBuild.transStackChartData(xAxis, yAxis, view, data, extStack, isDrill);
             } else if (StringUtils.containsIgnoreCase(view.getType(), "scatter")) {
@@ -1407,7 +1420,7 @@ public class ChartViewService {
             } else {
                 mapChart = ChartDataBuild.transChartData(xAxis, yAxis, view, data, isDrill);
             }
-        } else if (StringUtils.equalsIgnoreCase(view.getRender(), "antv")) {
+        } else if (!tableChart && StringUtils.equalsIgnoreCase(view.getRender(), "antv")) {
             if (StringUtils.equalsAnyIgnoreCase(view.getType(), "bar-group", "line")) {
                 mapChart = ChartDataBuild.transBaseGroupDataAntV(xAxisBase, xAxis, xAxisExt, yAxis, view, data, isDrill);
             } else if (StringUtils.equalsIgnoreCase(view.getType(), "bar-group-stack")) {
@@ -1444,6 +1457,7 @@ public class ChartViewService {
         chartViewDTO = uniteViewResult(datasourceRequest.getQuery(), mapChart, mapTableNormal, view, isDrill, drillFilters, dynamicAssistFields, assistData);
         chartViewDTO.setTotalPage(totalPage);
         chartViewDTO.setTotalItems(totalItems);
+        chartViewDTO.setPageSize(chartExtRequest.getPageSize());
         return chartViewDTO;
     }
 

@@ -91,6 +91,7 @@
       :terminal-type="scaleCoefficientType"
       :track-menu="trackMenu"
       :search-count="searchCount"
+      :load-more="loadMoreTableData"
       @onChartClick="chartClick"
       @onJumpClick="jumpClick"
       @onPageChange="pageClick"
@@ -100,6 +101,7 @@
       :ref="element.propValue.id"
       :show-summary="chart.type === 'table-normal'"
       :chart="chart"
+      :load-more="loadMoreTableData"
       class="table-class"
       @onPageChange="pageClick"
     />
@@ -355,7 +357,9 @@ export default {
         show: 0
       },
       view: {},
-      cancelTime: null
+      cancelTime: null,
+      dataRequestVersion: 0,
+      pullAppendTokenSeq: 0
     }
   },
 
@@ -787,6 +791,7 @@ export default {
         }
         this.requestStatus = 'waiting'
         this.message = null
+        this.dataRequestVersion += 1
         // 增加判断 仪表板公共连接中使用viewInfo 正常使用viewData
         let method = viewData
         const token = this.$store.getters.token || getToken()
@@ -886,6 +891,53 @@ export default {
           this.getDataLoading = false
         })
       }
+    },
+    loadMoreTableData(id, page, pageSize, token) {
+      const version = this.dataRequestVersion
+      let method = viewData
+      const authToken = this.$store.getters.token || getToken()
+      const linkToken = this.$store.getters.linkToken || getLinkToken()
+      if (!authToken && linkToken) {
+        method = viewInfo
+      }
+      const requestInfo = {
+        ...this.filter,
+        cache: false,
+        queryFrom: this.isEdit ? 'panel_edit' : 'panel',
+        goPage: page,
+        pageSize: pageSize
+      }
+      if (this.panelInfo.proxy) {
+        requestInfo.proxy = { userId: this.panelInfo.proxy }
+      }
+      return method(id, this.panelInfo.id, requestInfo).then(response => {
+        if (!response.success) {
+          throw new Error(response.message || 'load more failed')
+        }
+        if (version !== this.dataRequestVersion) {
+          return { rows: [], stale: true }
+        }
+        const data = response.data || {}
+        const incoming = (data.data && data.data.tableRow) || []
+        const existing = (this.chart.data && this.chart.data.tableRow) || []
+        const appendToken = token || ++this.pullAppendTokenSeq
+        const newChart = {
+          ...this.chart,
+          data: {
+            ...this.chart.data,
+            tableRow: existing.concat(incoming)
+          },
+          __pullAppendToken: appendToken
+        }
+        this.chart = newChart
+        this.view = newChart
+        return {
+          rows: incoming,
+          totalLoaded: existing.length + incoming.length,
+          resultMode: data.resultMode || this.chart.resultMode,
+          resultCount: data.resultCount != null ? data.resultCount : this.chart.resultCount
+        }
+      })
     },
     initCurFields(chartDetails) {
       this.curFields = []
@@ -1309,6 +1361,7 @@ export default {
               requestInfo.pageSize = this.currentPage.pageSize
             }
           }
+          this.dataRequestVersion += 1
           viewData(this.chart.id, this.panelInfo.id, requestInfo).then(response => {
             this.componentViewsData[this.chart.id] = response.data
             this.view = response.data

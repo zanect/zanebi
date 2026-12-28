@@ -431,7 +431,8 @@ export function getCacheTree(treeName) {
 }
 
 export function exportExcelDownload(chart, snapshot, width, height, loadingWrapper, callBack) {
-  if (chart.render === 'antv' && !chart.data?.data?.length) {
+  const isTableChart = chart.type && chart.type.includes('table')
+  if (chart.render === 'antv' && !isTableChart && !chart.data?.data?.length) {
     return
   }
   if (chart.type === 'echarts' && !(chart.data?.series?.length && chart.data?.series[0].data?.length)) {

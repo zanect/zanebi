@@ -96,7 +96,7 @@
 <script>
 import { hexColorToRGBA } from '../../chart/util'
 import eventBus from '@/components/canvas/utils/eventBus'
-import { DEFAULT_COLOR_CASE, DEFAULT_SCROLL, DEFAULT_SIZE, NOT_SUPPORT_PAGE_DATASET } from '@/views/chart/chart/chart'
+import { DEFAULT_COLOR_CASE, DEFAULT_SCROLL, DEFAULT_SIZE, NOT_SUPPORT_PAGE_DATASET, TABLE_PULL_PAGE_SIZE } from '@/views/chart/chart/chart'
 import { mapState } from 'vuex'
 import DePagination from '@/components/deCustomCm/pagination.js'
 export default {
@@ -123,6 +123,11 @@ export default {
       type: Boolean,
       required: false,
       default: true
+    },
+    loadMore: {
+      type: Function,
+      required: false,
+      default: null
     }
   },
   data() {
@@ -172,6 +177,14 @@ export default {
       columnWidth: DEFAULT_SIZE.tableColumnWidth,
       scrollTimer: null,
       scrollTop: 0,
+      pullPage: 1,
+      pullHasMore: false,
+      pullLoading: false,
+      pullRequest: null,
+      expectedAppendToken: null,
+      pullTokenSeq: 0,
+      preserveScroll: false,
+      preserveScrollTop: 0,
       showIndex: false,
       indexLabel: '序号',
       scrollBarColor: DEFAULT_COLOR_CASE.tableScrollBarColor,
@@ -228,11 +241,23 @@ export default {
 
   },
   watch: {
-    chart: function() {
-      this.init()
+    chart: {
+      handler(newVal, oldVal) {
+        const appendToken = newVal && newVal.__pullAppendToken
+        const isAppend = !!(appendToken && appendToken === this.expectedAppendToken)
+        const styleOnly = !isAppend && oldVal && newVal && oldVal.id === newVal.id && oldVal.data === newVal.data
+        if (isAppend) {
+          this.expectedAppendToken = null
+        }
+        this.init(isAppend)
+        if (!isAppend && !styleOnly) {
+          this.resetPullState()
+        }
+      }
     }
   },
   mounted() {
+    this.resetPullState()
     this.init()
     // 监听元素变动事件
     eventBus.$on('resizing', this.chartResize)
@@ -241,12 +266,108 @@ export default {
     eventBus.$off('resizing', this.chartResize)
     clearInterval(this.scrollTimer)
     window.removeEventListener('resize', this.calcHeightDelay)
+    const scrollContainer = this.getScrollContainer()
+    if (scrollContainer) {
+      scrollContainer.removeEventListener('scroll', this.onPullScroll)
+    }
   },
   methods: {
-    init() {
+    isPullPaged() {
+      if (typeof this.loadMore !== 'function') return false
+      if (!this.chart || this.chart.type !== 'table-info' || this.chart.datasetMode !== 0) return false
+      if (NOT_SUPPORT_PAGE_DATASET.includes(this.chart.datasourceType)) return false
+      try {
+        const attr = typeof this.chart.customAttr === 'string' ? JSON.parse(this.chart.customAttr) : this.chart.customAttr
+        const mode = attr && attr.size ? attr.size.tablePageMode : null
+        return !!(mode && String(mode).toLowerCase() !== 'page')
+      } catch (e) {
+        return false
+      }
+    },
+    getPullPageSize() {
+      const size = parseInt(this.chart.pageSize)
+      return size > 0 ? size : TABLE_PULL_PAGE_SIZE
+    },
+    resetPullState() {
+      this.pullPage = 1
+      this.pullLoading = false
+      this.pullRequest = null
+      this.expectedAppendToken = null
+      this.pullTokenSeq = 0
+      this.pullHasMore = false
+      if (!this.isPullPaged()) return
+      const pageSize = this.getPullPageSize()
+      const rows = (this.chart.data && this.chart.data.tableRow) ? this.chart.data.tableRow.length : 0
+      if (rows < pageSize) return
+      this.pullPage = Math.max(1, Math.ceil(rows / pageSize))
+      const resultCount = parseInt(this.chart.resultCount)
+      if (this.chart.resultMode === 'custom' && resultCount > 0 && rows >= resultCount) return
+      this.pullHasMore = true
+    },
+    loadNextPullPage() {
+      if (!this.isPullPaged() || this.pullLoading || !this.pullHasMore) return
+      const nextPage = this.pullPage + 1
+      const pageSize = this.getPullPageSize()
+      const token = ++this.pullTokenSeq
+      this.pullLoading = true
+      this.expectedAppendToken = token
+      this.pullRequest = { token: token, page: nextPage }
+      Promise.resolve(this.loadMore(this.chart.id, nextPage, pageSize, token)).then(result => {
+        if (!this.pullRequest || this.pullRequest.token !== token) return
+        this.pullRequest = null
+        this.pullLoading = false
+        if (!result || result.stale) return
+        this.pullPage = nextPage
+        const rows = result.rows || []
+        const totalLoaded = result.totalLoaded != null
+          ? result.totalLoaded
+          : ((this.chart.data && this.chart.data.tableRow) ? this.chart.data.tableRow.length : 0) + rows.length
+        let hasMore = rows.length >= pageSize
+        const resultCount = parseInt(result.resultCount != null ? result.resultCount : this.chart.resultCount)
+        if (result.resultMode === 'custom' && resultCount > 0 && totalLoaded >= resultCount) hasMore = false
+        if (result.hasMore === false) hasMore = false
+        this.pullHasMore = hasMore
+      }).catch(err => {
+        if (!this.pullRequest || this.pullRequest.token !== token) return
+        this.pullRequest = null
+        this.pullLoading = false
+        this.expectedAppendToken = null
+        this.pullHasMore = false
+        const message = (err && err.response && err.response.data && err.response.data.message) || (err && err.message)
+        if (message && this.$message) {
+          this.$message({ type: 'warning', message: message, showClose: true })
+        }
+      })
+    },
+    getScrollContainer() {
+      const root = this.$refs.tableContainer
+      return root ? root.querySelector('.elx-table--body-wrapper') : null
+    },
+    bindPullScroll() {
+      const scrollContainer = this.getScrollContainer()
+      if (!scrollContainer) return
+      scrollContainer.removeEventListener('scroll', this.onPullScroll)
+      if (this.isPullPaged()) {
+        scrollContainer.addEventListener('scroll', this.onPullScroll, { passive: true })
+      }
+    },
+    onPullScroll() {
+      if (!this.isPullPaged() || !this.pullHasMore || this.pullLoading) return
+      const scrollContainer = this.getScrollContainer()
+      if (!scrollContainer) return
+      if (scrollContainer.scrollTop + scrollContainer.clientHeight >= scrollContainer.scrollHeight - 200) {
+        this.loadNextPullPage()
+      }
+    },
+    init(isAppend = false) {
+      if (isAppend) {
+        const scrollContainer = this.getScrollContainer()
+        this.preserveScrollTop = scrollContainer ? scrollContainer.scrollTop : (this.preserveScrollTop || 0)
+        this.preserveScroll = true
+      }
       this.resetHeight()
       this.$nextTick(() => {
-        this.initData()
+        this.initData(isAppend)
         this.calcHeightDelay()
       })
       this.setBackGroundBorder()
@@ -259,7 +380,7 @@ export default {
         }
       }
     },
-    initData() {
+    initData(isAppend = false) {
       let data = []
       this.showPage = false
       if (this.chart.data) {
@@ -339,7 +460,14 @@ export default {
 
       this.$refs.plxTable.reloadData(data)
       this.$nextTick(() => {
+        if (isAppend) {
+          const scrollContainer = this.getScrollContainer()
+          if (scrollContainer) {
+            scrollContainer.scrollTop = this.preserveScrollTop || 0
+          }
+        }
         this.initStyle()
+        this.bindPullScroll()
       })
       window.addEventListener('resize', this.calcHeightDelay)
     },
@@ -386,7 +514,15 @@ export default {
 
           if (this.enableScroll) {
             this.$nextTick(() => {
-              this.initScroll()
+              if (this.preserveScroll) {
+                const scrollContainer = this.getScrollContainer()
+                if (scrollContainer) {
+                  scrollContainer.scrollTop = this.preserveScrollTop || 0
+                }
+                this.preserveScroll = false
+              } else {
+                this.initScroll()
+              }
             })
           }
         }
@@ -605,6 +741,12 @@ export default {
 
           if (scrollContainer.clientHeight + scrollContainer.scrollTop < scrollContainer.scrollHeight) {
             this.scrollTop += top
+            if (this.isPullPaged() && this.pullHasMore && !this.pullLoading &&
+              scrollContainer.clientHeight + this.scrollTop >= scrollContainer.scrollHeight - 200) {
+              this.loadNextPullPage()
+            }
+          } else if (this.isPullPaged() && this.pullHasMore) {
+            this.loadNextPullPage()
           } else {
             this.scrollTop = 0
           }

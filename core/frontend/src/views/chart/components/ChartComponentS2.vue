@@ -97,7 +97,8 @@ import ViewTrackBar from '@/components/canvas/components/editor/ViewTrackBar'
 import { getRemark, hexColorToRGBA } from '@/views/chart/chart/util'
 import { baseTableInfo, baseTableNormal, baseTablePivot } from '@/views/chart/chart/table/table-info'
 import TitleRemark from '@/views/chart/view/TitleRemark'
-import { CHART_CONT_FAMILY_MAP, DEFAULT_TITLE_STYLE, NOT_SUPPORT_PAGE_DATASET } from '@/views/chart/chart/chart'
+import { CHART_CONT_FAMILY_MAP, DEFAULT_TITLE_STYLE, NOT_SUPPORT_PAGE_DATASET, TABLE_PULL_PAGE_SIZE } from '@/views/chart/chart/chart'
+import { S2Event } from '@antv/s2'
 import ChartTitleUpdate from './ChartTitleUpdate.vue'
 import { mapState } from 'vuex'
 import DePagination from '@/components/deCustomCm/pagination.js'
@@ -132,6 +133,11 @@ export default {
       type: Number,
       required: false,
       default: 0
+    },
+    loadMore: {
+      type: Function,
+      required: false,
+      default: null
     }
   },
   data() {
@@ -172,6 +178,12 @@ export default {
       showPage: false,
       scrollTimer: null,
       scrollTop: 0,
+      pullPage: 1,
+      pullHasMore: false,
+      pullLoading: false,
+      pullRequest: null,
+      expectedAppendToken: null,
+      pullTokenSeq: 0,
       remarkCfg: {
         show: false,
         content: ''
@@ -218,14 +230,25 @@ export default {
   },
   watch: {
     chart: {
-      handler(newVal, oldVla) {
-        this.initData()
-        this.initTitle()
-        this.calcHeightDelay()
+      handler(newVal, oldVal) {
+        const appendToken = newVal && newVal.__pullAppendToken
+        const isAppend = !!(appendToken && appendToken === this.expectedAppendToken)
+        const styleOnly = !isAppend && oldVal && newVal && oldVal.id === newVal.id && oldVal.data === newVal.data
+        if (isAppend) {
+          this.expectedAppendToken = null
+        }
+        this.initData(isAppend)
+        if (!isAppend && !styleOnly) {
+          this.resetPullState()
+        }
+        if (!isAppend) {
+          this.initTitle()
+          this.calcHeightDelay()
+        }
         new Promise((resolve) => {
           resolve()
         }).then(() => {
-          this.drawView()
+          this.drawView(isAppend)
         })
       },
       deep: true
@@ -235,6 +258,7 @@ export default {
     }
   },
   mounted() {
+    this.resetPullState()
     this.preDraw()
   },
   beforeDestroy() {
@@ -244,7 +268,93 @@ export default {
     this.myChart = null
   },
   methods: {
-    initData() {
+    isPullPaged() {
+      if (typeof this.loadMore !== 'function') return false
+      if (!this.chart || this.chart.type !== 'table-info' || this.chart.datasetMode !== 0) return false
+      if (NOT_SUPPORT_PAGE_DATASET.includes(this.chart.datasourceType)) return false
+      try {
+        const attr = typeof this.chart.customAttr === 'string' ? JSON.parse(this.chart.customAttr) : this.chart.customAttr
+        const mode = attr && attr.size ? attr.size.tablePageMode : null
+        return !!(mode && String(mode).toLowerCase() !== 'page')
+      } catch (e) {
+        return false
+      }
+    },
+    getPullPageSize() {
+      const size = parseInt(this.chart.pageSize)
+      return size > 0 ? size : TABLE_PULL_PAGE_SIZE
+    },
+    resetPullState() {
+      this.pullPage = 1
+      this.pullLoading = false
+      this.pullRequest = null
+      this.expectedAppendToken = null
+      this.pullTokenSeq = 0
+      this.pullHasMore = false
+      if (!this.isPullPaged()) return
+      const pageSize = this.getPullPageSize()
+      const rows = (this.chart.data && this.chart.data.tableRow) ? this.chart.data.tableRow.length : 0
+      if (rows < pageSize) return
+      this.pullPage = Math.max(1, Math.ceil(rows / pageSize))
+      const resultCount = parseInt(this.chart.resultCount)
+      if (this.chart.resultMode === 'custom' && resultCount > 0 && rows >= resultCount) return
+      this.pullHasMore = true
+    },
+    loadNextPullPage() {
+      if (!this.isPullPaged() || this.pullLoading || !this.pullHasMore) return
+      const nextPage = this.pullPage + 1
+      const pageSize = this.getPullPageSize()
+      const token = ++this.pullTokenSeq
+      this.pullLoading = true
+      this.expectedAppendToken = token
+      this.pullRequest = { token: token, page: nextPage }
+      Promise.resolve(this.loadMore(this.chart.id, nextPage, pageSize, token)).then(result => {
+        if (!this.pullRequest || this.pullRequest.token !== token) return
+        this.pullRequest = null
+        this.pullLoading = false
+        if (!result || result.stale) return
+        this.pullPage = nextPage
+        const rows = result.rows || []
+        const totalLoaded = result.totalLoaded != null
+          ? result.totalLoaded
+          : ((this.chart.data && this.chart.data.tableRow) ? this.chart.data.tableRow.length : 0) + rows.length
+        let hasMore = rows.length >= pageSize
+        const resultCount = parseInt(result.resultCount != null ? result.resultCount : this.chart.resultCount)
+        if (result.resultMode === 'custom' && resultCount > 0 && totalLoaded >= resultCount) hasMore = false
+        if (result.hasMore === false) hasMore = false
+        this.pullHasMore = hasMore
+      }).catch(err => {
+        if (!this.pullRequest || this.pullRequest.token !== token) return
+        this.pullRequest = null
+        this.pullLoading = false
+        this.expectedAppendToken = null
+        this.pullHasMore = false
+        const message = (err && err.response && err.response.data && err.response.data.message) || (err && err.message)
+        if (message && this.$message) {
+          this.$message({ type: 'warning', message: message, showClose: true })
+        }
+      })
+    },
+    onPullScroll(position) {
+      if (!this.isPullPaged() || !this.pullHasMore || this.pullLoading) return
+      if (!position || typeof position.scrollY !== 'number') return
+      this.scrollTop = position.scrollY
+      const container = document.getElementById(this.chartId)
+      const viewport = container ? container.offsetHeight : 0
+      if (!viewport || !this.tableData.length) return
+      let rowHeight = 36
+      try {
+        const attr = JSON.parse(this.chart.customAttr)
+        rowHeight = attr.size.tableItemHeight || 36
+      } catch (e) {
+        // keep default row height
+      }
+      const totalHeight = (this.tableData.length + 1) * rowHeight
+      if (position.scrollY + viewport >= totalHeight - rowHeight * 10) {
+        this.loadNextPullPage()
+      }
+    },
+    initData(isAppend = false) {
       let data = []
       this.showPage = false
       if (this.chart.data && this.chart.data.fields) {
@@ -288,12 +398,13 @@ export default {
         this.drawView()
       })
     },
-    drawView() {
+    drawView(preserveScroll = false) {
       const chart = this.chart
       // type
       // if (chart.data) {
       this.antVRenderStatus = true
-      if (!chart.data || (!chart.data.data && !chart.data.series)) {
+      const isTableChart = chart.type && chart.type.includes('table')
+      if (!chart.data || (!isTableChart && !chart.data.data && !chart.data.series)) {
         chart.data = {
           data: [{}],
           series: [
@@ -303,8 +414,12 @@ export default {
           ]
         }
       }
+      const prevScrollTop = this.scrollTop || 0
       if (chart.type === 'table-info') {
         this.myChart = baseTableInfo(this.myChart, this.chartId, chart, this.antVAction, this.tableData, this.currentPage)
+        if (this.myChart && this.isPullPaged()) {
+          this.myChart.on(S2Event.GLOBAL_SCROLL, this.onPullScroll)
+        }
       } else if (chart.type === 'table-normal') {
         this.myChart = baseTableNormal(this.myChart, this.chartId, chart, this.antVAction, this.tableData)
       } else if (chart.type === 'table-pivot') {
@@ -321,8 +436,15 @@ export default {
       }
 
       if (this.myChart && this.antVRenderStatus) {
+        if (preserveScroll && this.myChart.store) {
+          this.myChart.store.set('scrollY', prevScrollTop)
+        }
         this.myChart.render()
-        this.initScroll()
+        if (preserveScroll) {
+          this.scrollTop = prevScrollTop
+        } else {
+          this.initScroll()
+        }
       }
       this.setBackGroundBorder()
     },
@@ -539,8 +661,17 @@ export default {
         this.scrollTimer = setInterval(() => {
           const top = rowHeight * senior.scrollCfg.row
           const dom = document.getElementById(this.chartId)
-          if ((dom.offsetHeight - headerHeight + this.scrollTop) < rowHeight * this.chart.data.tableRow.length) {
+          const rowCount = (this.chart.data && this.chart.data.tableRow) ? this.chart.data.tableRow.length : 0
+          if (dom && (dom.offsetHeight - headerHeight + this.scrollTop) < rowHeight * rowCount) {
             this.scrollTop += top
+            if (this.isPullPaged() && this.pullHasMore && !this.pullLoading) {
+              const viewport = dom.offsetHeight - headerHeight
+              if (this.scrollTop + viewport >= rowHeight * rowCount - rowHeight * 10) {
+                this.loadNextPullPage()
+              }
+            }
+          } else if (this.isPullPaged() && this.pullHasMore) {
+            this.loadNextPullPage()
           } else {
             this.scrollTop = 0
           }
