@@ -115,7 +115,6 @@ public interface ParamConstants {
         DS_CHECK_INTERVAL("basic.dsCheckInterval"),
         DS_CHECK_INTERVAL_TYPE("basic.dsCheckIntervalType"),
         DEFAULT_LOGIN_TYPE("basic.loginType"),
-        OPEN_HOME_PAGE("ui.openHomePage"),
         AUTO_MOBILE("ui.autoMobile"),
         LOGIN_LIMIT_LIMITTIMES("loginlimit.limitTimes"),
 

@@ -118,6 +118,10 @@ public class PluginCommonServer {
                 OutputStream os = null; //输出流
                 try {
                     inputStream = service.vueResource(name, suffix);
+                    if (inputStream == null) {
+                        response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                        return;
+                    }
                     byte[] buffer = new byte[1024];
                     os = response.getOutputStream();
                     bis = new BufferedInputStream(inputStream);
@@ -135,9 +139,15 @@ public class PluginCommonServer {
                     e.printStackTrace();
                 } finally {
                     try {
-                        bis.close();
-                        inputStream.close();
-                        os.close();
+                        if (bis != null) {
+                            bis.close();
+                        }
+                        if (inputStream != null) {
+                            inputStream.close();
+                        }
+                        if (os != null) {
+                            os.close();
+                        }
                     } catch (IOException e) {
                         e.printStackTrace();
                     }

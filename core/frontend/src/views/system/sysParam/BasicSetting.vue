@@ -175,24 +175,6 @@
 
       <el-form-item
         :label="
-          $t('commons.yes') + $t('commons.no') + $t('display.openHomePage')
-        "
-        prop="openHomePage"
-      >
-        <el-radio-group v-model="formInline.openHomePage">
-          <el-radio
-            label="true"
-            size="mini"
-          >{{ $t("commons.yes") }}</el-radio>
-          <el-radio
-            label="false"
-            size="mini"
-          >{{ $t("commons.no") }}</el-radio>
-        </el-radio-group>
-      </el-form-item>
-
-      <el-form-item
-        :label="
           $t('commons.yes') + $t('commons.no') + $t('display.auto_identify_mobile_devices')
         "
         prop="autoMobile"
@@ -401,12 +383,6 @@ export default {
           paramValue: this.formInline.dsCheckIntervalType,
           type: 'text',
           sort: 5
-        },
-        {
-          paramKey: 'ui.openHomePage',
-          paramValue: this.formInline.openHomePage,
-          type: 'text',
-          sort: 13
         },
         {
           paramKey: 'ui.autoMobile',

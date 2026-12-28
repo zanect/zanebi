@@ -59,14 +59,11 @@ public class SystemParameterService {
 
     public BasicInfo basicInfo() {
         List<SystemParameter> paramList = this.getParamList("basic");
-        List<SystemParameter> homePageList = this.getParamList("ui.openHomePage");
         List<SystemParameter> loginLimitList = this.getParamList("loginlimit");
         List<SystemParameter> autoMobileList = this.getParamList("ui.autoMobile");
-        paramList.addAll(homePageList);
         paramList.addAll(loginLimitList);
         paramList.addAll(autoMobileList);
         BasicInfo result = new BasicInfo();
-        result.setOpenHomePage("true");
         Map<String, LoginLimitXpackService> beansOfType = SpringContextUtil.getApplicationContext().getBeansOfType((LoginLimitXpackService.class));
         Boolean loginLimitPluginLoaded = beansOfType.keySet().size() > 0;
         if (!CollectionUtils.isEmpty(paramList)) {
@@ -83,10 +80,6 @@ public class SystemParameterService {
                 if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.DEFAULT_LOGIN_TYPE.getValue())) {
                     String paramValue = param.getParamValue();
                     result.setLoginType(StringUtils.isNotBlank(paramValue) ? Integer.parseInt(paramValue) : 0);
-                }
-                if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.OPEN_HOME_PAGE.getValue())) {
-                    boolean open = StringUtils.equals("true", param.getParamValue());
-                    result.setOpenHomePage(open ? "true" : "false");
                 }
                 if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.AUTO_MOBILE.getValue())) {
                     boolean close = StringUtils.equals("false", param.getParamValue());

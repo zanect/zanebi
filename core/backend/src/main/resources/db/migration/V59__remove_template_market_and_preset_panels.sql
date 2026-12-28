@@ -5,10 +5,10 @@
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- 1. Template market menu, home wizard menu and related system parameters
-DELETE FROM sys_roles_menus WHERE menu_id IN (61, 202);
-DELETE FROM sys_menu WHERE menu_id IN (61, 202);
+DELETE FROM sys_roles_menus WHERE menu_id IN (61, 100, 202);
+DELETE FROM sys_menu WHERE menu_id IN (61, 100, 202);
 DELETE FROM system_parameter
-WHERE param_key IN ('basic.templateMarketUlr', 'basic.templateAccessKey', 'ui.openMarketPage');
+WHERE param_key IN ('basic.templateMarketUlr', 'basic.templateAccessKey', 'ui.openMarketPage', 'ui.openHomePage');
 UPDATE my_plugin SET creator = 'Zanebi'
 WHERE UPPER(creator) IN ('DATAEASE', 'FIT2CLOUD', 'FIT2CLOUD-CHENYW');
 

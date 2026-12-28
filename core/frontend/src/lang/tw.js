@@ -2406,7 +2406,6 @@ export default {
     themeLight: '淺色',
     themeDark: '深色',
     themeCustom: '自定義',
-    openHomePage: '顯示首頁',
     auto_identify_mobile_devices: '自動識別移動設備',
     mobileBG: '移動端登錄頁背景',
     helpLink: '幫助文檔鏈接',

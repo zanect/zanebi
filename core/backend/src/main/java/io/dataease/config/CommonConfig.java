@@ -12,6 +12,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 import javax.annotation.Resource;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 @Configuration
 @AutoConfigureBefore(QuartzAutoConfiguration.class)
@@ -24,6 +27,13 @@ public class CommonConfig {
     @Bean
     @ConditionalOnMissingBean
     public KettleFileRepository kettleFileRepository() throws Exception {
+        // Kettle points simple-jndi at the working directory; create an existing root before
+        // Spring's environment performs its JNDI property lookup.
+        if (System.getProperty("KETTLE_JNDI_ROOT") == null && System.getProperty("org.osjava.sj.root") == null) {
+            Path jndiRoot = Paths.get(System.getProperty("java.io.tmpdir"), "zanebi", "simple-jndi");
+            Files.createDirectories(jndiRoot);
+            System.setProperty("KETTLE_JNDI_ROOT", jndiRoot.toString());
+        }
         KettleEnvironment.init();
         KettleFileRepository repository = new KettleFileRepository();
         KettleFileRepositoryMeta kettleDatabaseMeta = new KettleFileRepositoryMeta("KettleFileRepository", "repo",

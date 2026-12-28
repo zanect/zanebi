@@ -10,7 +10,7 @@
     <resultMap id="ExtBaseResultMap"  type="io.dataease.plugins.common.base.domain.SysMenu" extends="io.dataease.plugins.common.base.mapper.SysMenuMapper.BaseResultMap"></resultMap>
 
     <select id="allNodes" resultMap="simpleNode">
-        select menu_id as id, pid from sys_menu where hidden != 1
+        select menu_id as id, pid from sys_menu where hidden != 1 and menu_id not in (61, 100, 202)
     </select>
 
 
@@ -24,18 +24,7 @@
         sys_menu
         WHERE
         type &lt;= 1
-        AND (
-        sys_menu.menu_id != 100
-        OR EXISTS (
-        SELECT
-        1
-        FROM
-        system_parameter
-        WHERE
-        param_key = 'ui.openHomePage'
-        AND param_value = 'true'
-        )
-        )
+        AND sys_menu.menu_id NOT IN (61, 100, 202)
         ORDER BY
         menu_sort
     </select>
