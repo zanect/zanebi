@@ -6,7 +6,7 @@
     >
       <svg-icon
         v-if="!logoUrl && axiosFinished"
-        icon-class="DataEase"
+        icon-class="Zanebi"
         custom-class="top-nav-logo-icon"
       />
       <img
@@ -48,6 +48,7 @@
       <notification class="right-menu-item hover-effect" />
       <lang-select class="right-menu-item hover-effect" />
       <div
+        v-if="helpLink"
         style="height: 100%;padding: 0 8px;"
         class="right-menu-item hover-effect"
       >
@@ -105,21 +106,6 @@
         </el-dropdown-menu>
       </el-dropdown>
     </div>
-
-    <!--模板市场全屏显示框-->
-    <el-dialog
-      :visible="templateMarketShow"
-      :show-close="false"
-      class="dialog-css"
-      :fullscreen="true"
-      append-to-body
-    >
-      <template-market
-        v-if="templateMarketShow"
-        style="text-align: center"
-        @closeDialog="changeTemplateMarketShow(false)"
-      />
-    </el-dialog>
   </div>
 
 </template>
@@ -135,16 +121,13 @@ import LangSelect from '@/components/langSelect'
 import { getSysUI } from '@/utils/auth'
 import { pluginLoaded } from '@/api/user'
 import { initTheme } from '@/utils/ThemeUtil'
-import TemplateMarket from '@/views/panel/templateMarket'
 import { changeFavicon, inOtherPlatform } from '@/utils/index'
 export default {
   name: 'Topbar',
   components: {
-    TemplateMarket,
     AppLink,
     Notification,
     LangSelect
-
   },
   props: {
     showTips: {
@@ -157,8 +140,7 @@ export default {
       uiInfo: null,
       logoUrl: null,
       axiosFinished: false,
-      isPluginLoaded: false,
-      templateMarketShow: false
+      isPluginLoaded: false
     }
   },
 
@@ -199,7 +181,7 @@ export default {
       if (this.$store.getters.uiInfo && this.$store.getters.uiInfo['ui.helpLink'] && this.$store.getters.uiInfo['ui.helpLink'].paramValue) {
         return this.$store.getters.uiInfo['ui.helpLink'].paramValue
       }
-      return 'https://dataease.io/docs/'
+      return ''
     },
     /* topMenuColor() {
         return this.$store.getters.uiInfo.topMenuColor
@@ -421,9 +403,6 @@ export default {
     },
     setTopTextActiveInfo(val) {
       this.loadUiInfo()
-    },
-    changeTemplateMarketShow(isShow) {
-      this.templateMarketShow = isShow
     }
 
   }
@@ -453,17 +432,6 @@ export default {
 .de-top-menu {
   background-color: var(--MainBG);
 
-}
-
-.template-market-item {
-  display: flex;
-  color: var(--MenuActiveBG, #409EFF);
-  font-size: 14px !important;
-  line-height: 38px !important;
-}
-
-.dialog-css ::v-deep .el-dialog__header {
-  display: none;
 }
 
 </style>

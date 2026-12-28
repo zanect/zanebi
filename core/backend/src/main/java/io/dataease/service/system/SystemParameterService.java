@@ -6,7 +6,6 @@ import io.dataease.commons.utils.BeanUtils;
 import io.dataease.commons.utils.EncryptUtils;
 import io.dataease.controller.sys.response.BasicInfo;
 import io.dataease.dto.SystemParameterDTO;
-import io.dataease.exception.DataEaseException;
 import io.dataease.ext.ExtSystemParameterMapper;
 import io.dataease.plugins.common.base.domain.FileMetadata;
 import io.dataease.plugins.common.base.domain.SystemParameter;
@@ -61,11 +60,9 @@ public class SystemParameterService {
     public BasicInfo basicInfo() {
         List<SystemParameter> paramList = this.getParamList("basic");
         List<SystemParameter> homePageList = this.getParamList("ui.openHomePage");
-        List<SystemParameter> marketPageList = this.getParamList("ui.openMarketPage");
         List<SystemParameter> loginLimitList = this.getParamList("loginlimit");
         List<SystemParameter> autoMobileList = this.getParamList("ui.autoMobile");
         paramList.addAll(homePageList);
-        paramList.addAll(marketPageList);
         paramList.addAll(loginLimitList);
         paramList.addAll(autoMobileList);
         BasicInfo result = new BasicInfo();
@@ -91,19 +88,9 @@ public class SystemParameterService {
                     boolean open = StringUtils.equals("true", param.getParamValue());
                     result.setOpenHomePage(open ? "true" : "false");
                 }
-                if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.OPEN_MARKET_PAGE.getValue())) {
-                    boolean open = StringUtils.equals("true", param.getParamValue());
-                    result.setOpenMarketPage(open ? "true" : "false");
-                }
                 if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.AUTO_MOBILE.getValue())) {
                     boolean close = StringUtils.equals("false", param.getParamValue());
                     result.setAutoMobile(close ? "false" : "true");
-                }
-                if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.TEMPLATE_MARKET_ULR.getValue())) {
-                    result.setTemplateMarketUlr(param.getParamValue());
-                }
-                if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.TEMPLATE_ACCESS_KEY.getValue())) {
-                    result.setTemplateAccessKey(param.getParamValue());
                 }
                 if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.DS_CHECK_INTERVAL.getValue())) {
                     result.setDsCheckInterval(param.getParamValue());
@@ -377,25 +364,6 @@ public class SystemParameterService {
             systemParameterMapper.insert(systemParameter);
         }
 
-    }
-
-    public BasicInfo templateMarketInfo() {
-        BasicInfo basicInfo = new BasicInfo();
-        List<SystemParameter> result = this.getParamList("basic.template");
-        if (CollectionUtils.isNotEmpty(result)) {
-            result.stream().forEach(param -> {
-                if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.TEMPLATE_MARKET_ULR.getValue())) {
-                    basicInfo.setTemplateMarketUlr(param.getParamValue());
-                }
-                if (StringUtils.equals(param.getParamKey(), ParamConstants.BASIC.TEMPLATE_ACCESS_KEY.getValue())) {
-                    basicInfo.setTemplateAccessKey(param.getParamValue());
-                }
-            });
-        }
-        if (StringUtils.isEmpty(basicInfo.getTemplateMarketUlr()) || StringUtils.isEmpty(basicInfo.getTemplateAccessKey())) {
-            DataEaseException.throwException("Please check market setting info");
-        }
-        return basicInfo;
     }
 
     @Cacheable(value = "multiLogin")

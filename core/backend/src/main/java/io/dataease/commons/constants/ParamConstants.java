@@ -117,9 +117,6 @@ public interface ParamConstants {
         DEFAULT_LOGIN_TYPE("basic.loginType"),
         OPEN_HOME_PAGE("ui.openHomePage"),
         AUTO_MOBILE("ui.autoMobile"),
-        OPEN_MARKET_PAGE("ui.openMarketPage"),
-        TEMPLATE_MARKET_ULR("basic.templateMarketUlr"),
-
         LOGIN_LIMIT_LIMITTIMES("loginlimit.limitTimes"),
 
         LOGIN_LIMIT_RELIEVETIMES("loginlimit.relieveTimes"),
@@ -129,8 +126,7 @@ public interface ParamConstants {
 
         SCAN_CREATE_USER("loginlimit.scanCreateUser"),
 
-        MULTI_LOGIN("loginlimit.multiLogin"),
-        TEMPLATE_ACCESS_KEY("basic.templateAccessKey");
+        MULTI_LOGIN("loginlimit.multiLogin");
 
         private String value;
 

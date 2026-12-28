@@ -1,4 +1,4 @@
-const styleId = 'dataease-wggznb'
+const styleId = 'zanebi-theme'
 
 export function initTheme() {
   const json = localStorage.getItem('theme-css-text')

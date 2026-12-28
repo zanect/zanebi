@@ -268,7 +268,7 @@ export default {
         const link = document.createElement('a')
         link.style.display = 'none'
         link.href = URL.createObjectURL(blob)
-        link.download = 'DataEase' + this.$t('dataset.sync_log') + '.xls'
+        link.download = 'Zanebi' + this.$t('dataset.sync_log') + '.xls'
         document.body.appendChild(link)
         link.click()
         document.body.removeChild(link)

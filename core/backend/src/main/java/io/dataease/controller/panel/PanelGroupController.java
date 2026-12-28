@@ -78,13 +78,7 @@ public class PanelGroupController {
     @I18n
     public PanelGroupDTO save(@RequestBody PanelGroupRequest request) throws Exception {
         String panelId = panelGroupService.save(request);
-        PanelGroupDTO result = findOne(panelId);
-        // 如果新建来源来自模板市场，在返回数据中加入父级ID便于跳转展开仪表板树
-        if (PanelConstants.NEW_PANEL_FROM.NEW_MARKET_TEMPLATE.equals(request.getNewFrom())) {
-            result.setParents(authService.parentResource(panelId, "panel"));
-            result.setRequestId(UUIDUtil.getUUIDAsString());
-        }
-        return result;
+        return findOne(panelId);
     }
 
     @ApiOperation("更新")

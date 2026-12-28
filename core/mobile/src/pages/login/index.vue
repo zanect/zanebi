@@ -236,8 +236,8 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    background-color: #000000;
-    background-image: url(../../static/logo-bg.jpg);
+    background-color: #1b2a5e;
+    background-image: linear-gradient(135deg, #1b2a5e 0%, #2f5bd1 100%);
     padding: 10px;
     justify-content: center;
     background-repeat: no-repeat;

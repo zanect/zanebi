@@ -1,13 +1,1 @@
-on: [push, pull_request, release]
-
-name: DataEase pull request handler
-
-jobs:
-  generic_handler:
-    name: Generic handler for DataEase Repos
-    runs-on: ubuntu-latest
-    steps:
-      - name: Add labels
-        uses: jumpserver/action-generic-handler@master
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUBTOKEN }}
+# 原上游仓库的自动处理工作流已移除，保留空文件占位。

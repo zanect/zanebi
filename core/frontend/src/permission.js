@@ -151,22 +151,12 @@ export const loadMenus = (next, to) => {
     const data = res.data
     const filterData = filterRouter(data)
     const asyncRouter = filterAsyncRouter(filterData)
-    // 如果包含首页 则默认页面是 首页 否则默认页面是仪表板页面
-    if (JSON.stringify(data).indexOf('wizard') > -1) {
-      asyncRouter.push({
-        path: '/',
-        component: Layout,
-        redirect: '/wizard/index',
-        hidden: true
-      })
-    } else {
-      asyncRouter.push({
-        path: '/',
-        component: Layout,
-        redirect: '/panel/index',
-        hidden: true
-      })
-    }
+    asyncRouter.push({
+      path: '/',
+      component: Layout,
+      redirect: '/panel/index',
+      hidden: true
+    })
 
     asyncRouter.push({
       path: '*',

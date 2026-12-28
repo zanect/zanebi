@@ -135,18 +135,6 @@
       }
     },
     {
-      "path": "pages/tabBar/me/outlink",
-      "style": {
-        "navigationBarTitleText": "",
-
-        "app-plus": {
-          "titleNView": {
-            "type": "transparent"
-          }
-        }
-      }
-    },
-    {
       "path": "pages/index/index",
       "style": {
         "navigationBarTitleText": "%app.name%",

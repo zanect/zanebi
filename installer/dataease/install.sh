@@ -6,7 +6,7 @@ CURRENT_DIR=$(
 )
 
 function log() {
-   message="[DATAEASE Log]: $1 "
+   message="[Zanebi Log]: $1 "
    echo -e "${message}" 2>&1 | tee -a ${CURRENT_DIR}/install.log
 }
 
@@ -17,7 +17,7 @@ compose_files="-f docker-compose.yml"
 
 INSTALL_TYPE='install'
 if [ -f /usr/bin/dectl ]; then
-   # 获取已安装的 DataEase 的运行目录
+   # 获取已安装的 Zanebi 的运行目录
    DE_BASE=$(grep "^DE_BASE=" /usr/bin/dectl | cut -d'=' -f2)
    dectl uninstall
    INSTALL_TYPE='upgrade'
@@ -144,7 +144,7 @@ mkdir -p ${DE_RUN_BASE}
 
 read available_disk <<< $(df -m --output=avail ${DE_RUN_BASE} | tail -1)
 if [[ $available_disk -lt 20480 ]];then
-   log "\033[31m[警告] DataEase 运行目录所在磁盘剩余空间不足 20G 可能无法正常启动!\033[0m"
+   log "\033[31m[警告] Zanebi 运行目录所在磁盘剩余空间不足 20G 可能无法正常启动!\033[0m"
 fi
 
 cp -r ./dataease/* ${DE_RUN_BASE}/
@@ -309,12 +309,10 @@ else
    log "拉取镜像"
    cd ${DE_RUN_BASE} && docker-compose $compose_files pull 2>&1
 
-   DEVERSION=$(cat ${CURRENT_DIR}/dataease/templates/version)
-   curl -sfL https://resource.fit2cloud.com/installation-log.sh | sh -s de ${INSTALL_TYPE} ${DEVERSION}
    cd -
 fi
 
-log "配置 dataease Service"
+log "配置 Zanebi Service"
 cp ${DE_RUN_BASE}/bin/dataease/dataease.service /etc/init.d/dataease
 chmod a+x /etc/init.d/dataease
 if which chkconfig;then

@@ -73,7 +73,6 @@ import net.sf.jsqlparser.util.deparser.ExpressionDeParser;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.poi.hssf.usermodel.HSSFDateUtil;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.slf4j.Logger;
@@ -2546,7 +2545,7 @@ public class DataSetTableService {
         if (cell == null) {
             return "";
         }
-        CellType cellTypeEnum = cell.getCellTypeEnum();
+        CellType cellTypeEnum = cell.getCellType();
         if (cellTypeEnum.equals(CellType.FORMULA)) {
             try {
                 double d = cell.getNumericCellValue();
@@ -2590,7 +2589,7 @@ public class DataSetTableService {
             return cell.getStringCellValue();
         }
         if (cellTypeEnum.equals(CellType.NUMERIC)) {
-            if (HSSFDateUtil.isCellDateFormatted(cell)) {
+            if (DateUtil.isCellDateFormatted(cell)) {
                 if (cellType) {
                     tableField.setFieldType("DATETIME");
                 }

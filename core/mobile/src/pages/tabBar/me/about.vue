@@ -5,8 +5,8 @@
     </uni-list>
     <swiper  class="swiper-box" style="flex: 1;" :duration="300" >
         <swiper-item class="swiper-item" >
-            <view class="uni-center" style=" font-size:0;padding: 40px 40px 20px;">
-                <image class="image" mode="widthFix"  src="../../../static/DataEase-01.png" />
+            <view class="uni-center brand-box">
+                <text class="brand-title">Zanebi</text>
             </view>
             <view class="person-lic">
                   
@@ -16,11 +16,6 @@
             <view class="person-lic">
                 <span>{{build}}</span>
             </view>
-            <uni-list>
-                <uni-list-item clickable showArrow thumb-size="base" :title="$t('me.userManual')" @click="toUserManual" />
-                            
-                <uni-list-item clickable showArrow thumb-size="base" :title="$t('me.community')" @click="toGithub"/>
-            </uni-list>
         </swiper-item>
     </swiper>
 </view>
@@ -39,16 +34,6 @@ export default {
         this.initVersion()
     },
     methods: {
-        toGithub() {
-            
-            window.location.href = 'https://github.com/dataease/dataease'
-        },
-        toUserManual() {
-            const param = {linkIndex: 1}
-            uni.navigateTo({
-                url: './outlink?detailDate=' + encodeURIComponent(JSON.stringify(param))
-            });
-        },
         initVersion() {
             buildVersion().then(res => {
                 this.build = res.data
@@ -120,7 +105,13 @@ export default {
     align-items: center;
     justify-content: center;
 }
-.image {
-    width: 185px;
+.brand-box {
+    padding: 40px 40px 20px;
+    text-align: center;
+}
+.brand-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: #426DF2;
 }
 </style>

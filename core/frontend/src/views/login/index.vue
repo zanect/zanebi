@@ -33,7 +33,7 @@
               <div class="login-logo">
                 <svg-icon
                   v-if="!loginLogoUrl && axiosFinished"
-                  icon-class="DataEase"
+                  icon-class="Zanebi"
                   custom-class="login-logo-icon"
                 />
                 <img
@@ -52,7 +52,7 @@
                 v-else
                 class="login-welcome"
               >
-                {{ $t('login.welcome') + (uiInfo && uiInfo['ui.title'] && uiInfo['ui.title'].paramValue || ' DataEase') }}
+                {{ $t('login.welcome') + (uiInfo && uiInfo['ui.title'] && uiInfo['ui.title'].paramValue || ' Zanebi') }}
               </div>
               <div class="login-form">
                 <el-form-item v-if="radioTypes.length > 1">
@@ -651,7 +651,7 @@ export default {
   }
 
   .login-image {
-    background: url(../../assets/login-desc.png) no-repeat;
+    background: linear-gradient(135deg, #eaf1ff 0%, #d6e4ff 50%, #f5f8ff 100%);
     background-size: cover;
     width: 100%;
     height: 520px;

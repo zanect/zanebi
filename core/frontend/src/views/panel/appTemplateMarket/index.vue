@@ -47,67 +47,6 @@
       </el-row>
     </el-row>
 
-    <el-dialog
-      v-loading="$store.getters.loadingMap[$store.getters.currentPath]"
-      :title="$t('panel.apply_template')"
-      :visible.sync="folderSelectShow"
-      width="80%"
-      top="5vh"
-      class="market-dialog-css"
-      :append-to-body="true"
-      :destroy-on-close="true"
-    >
-      <el-form
-        ref="panelForm"
-        :model="panelForm"
-        :rules="rule"
-        label-width="80px"
-      >
-        <el-form-item
-          :label="$t('panel.name')"
-          prop="name"
-        >
-          <el-input
-            v-model="panelForm.name"
-            :clearable="true"
-            :placeholder="$t('panel.enter_name_tips')"
-          />
-        </el-form-item>
-        <el-form-item
-          :label="$t('commons.folder')"
-          prop="pid"
-        >
-          <treeselect
-            v-model="panelForm.pid"
-            :clearable="false"
-            :options="panelGroupList"
-            :normalizer="normalizer"
-            :placeholder="$t('chart.select_group')"
-            :no-children-text="$t('commons.treeselect.no_children_text')"
-            :no-options-text="$t('commons.treeselect.no_options_text')"
-            :no-results-text="$t('commons.treeselect.no_results_text')"
-          />
-        </el-form-item>
-      </el-form>
-      <div
-        slot="footer"
-        class="dialog-footer dialog-footer-self"
-      >
-        <el-button
-          size="mini"
-          @click="folderSelectShow=false"
-        >{{ $t('commons.cancel') }}
-        </el-button>
-        <el-button
-          size="mini"
-          type="primary"
-          :disabled="!panelForm.name || !panelForm.pid"
-          @click="apply"
-        >{{ $t('commons.confirm') }}
-        </el-button>
-      </div>
-    </el-dialog>
-
     <keep-alive>
       <app-template-apply
         ref="templateApply"
@@ -118,8 +57,6 @@
 
 <script>
 import { searchAppTemplate } from '@/api/appTemplateMarket'
-import { groupTree, panelSave } from '@/api/panel/panel'
-import { DEFAULT_COMMON_CANVAS_STYLE_STRING } from '@/views/panel/panel'
 import elementResizeDetectorMaker from 'element-resize-detector'
 import AppTemplateLog from '@/views/panel/appTemplateMarket/log'
 import AppTemplateContent from '@/views/panel/appTemplate/AppTemplateContent'
@@ -143,45 +80,14 @@ export default {
       marketTabs: [{ label: 'Apps', name: 'apps' }, { label: this.$t('app_template.apply_logs'), name: 'apply_logs' }],
       marketActiveTab: 'apps',
       searchText: null,
-      panelForm: {
-        name: null,
-        pid: null,
-        nodeType: 'panel',
-        templateUrl: null,
-        newFrom: 'new_market_template',
-        panelType: 'self',
-        panelStyle: JSON.stringify(DEFAULT_COMMON_CANVAS_STYLE_STRING),
-        panelData: '[]'
-      },
-      panelGroupList: [],
-      curApplyTemplate: null,
-      folderSelectShow: false,
-      baseUrl: 'https://dataease.io/templates',
       currentAppShowList: [],
-      networkStatus: true,
-      rule: {
-        name: [
-          {
-            required: true,
-            message: this.$t('panel.template_name_tips'),
-            trigger: 'blur'
-          }
-        ],
-        pid: [
-          {
-            required: true,
-            message: '',
-            trigger: 'blur'
-          }
-        ]
-      }
+      networkStatus: true
     }
   },
   computed: {},
   watch: {},
   mounted() {
     this.initMarketTemplate()
-    this.getGroupTree()
     const _this = this
     const erd = elementResizeDetectorMaker()
     const templateMainDom = document.getElementById('template-main')
@@ -220,45 +126,6 @@ export default {
         this.currentAppShowList = rsp.data
       }).catch(() => {
         this.networkStatus = false
-      })
-    },
-    getGroupTree() {
-      groupTree({ nodeType: 'folder' }).then(res => {
-        this.panelGroupList = res.data
-      })
-    },
-    normalizer(node) {
-      // 去掉children=null的属性
-      if (node.children === null || node.children === 'null') {
-        delete node.children
-      }
-    },
-    templateApply(template) {
-      this.curApplyTemplate = template
-      this.panelForm.name = template.title
-      this.panelForm.templateUrl = this.baseUrl + template.metas.theme_repo
-      this.folderSelectShow = true
-    },
-    apply() {
-      if (this.panelForm.name.length > 50) {
-        this.$warning(this.$t('commons.char_can_not_more_50'))
-        return false
-      }
-
-      if (!this.panelForm.templateUrl) {
-        this.$warning('未获取模板下载链接请联系模板市场官方')
-        return false
-      }
-      panelSave(this.panelForm).then(response => {
-        this.$message({
-          message: this.$t('commons.save_success'),
-          type: 'success',
-          showClose: true
-        })
-        this.folderSelectShow = false
-        this.$router.push({ name: 'panel', params: response.data })
-      }).catch(() => {
-        this.loading = false
       })
     },
     closeDialog() {

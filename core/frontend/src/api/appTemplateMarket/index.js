@@ -9,12 +9,3 @@ export function searchAppTemplate(data) {
     data
   })
 }
-
-export function getCategories() {
-  return request({
-    url: '/template/market/categories',
-    method: 'get',
-    hideMsg: true,
-    loading: true
-  })
-}

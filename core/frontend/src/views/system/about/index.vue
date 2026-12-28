@@ -8,11 +8,7 @@
         slot="header"
         class="clearfix license-header"
       >
-        <img
-          src="@/assets/DataEase-white.png"
-          alt=""
-          width="300"
-        >
+        <span class="license-header-title">Zanebi</span>
       </div>
       <div class="license-content">
         <div v-if="license.status === 'Fail'">{{ $t('about.invalid_license') }}</div>
@@ -85,11 +81,6 @@
             <a class="md-primary pointer">{{ $t('about.update_license') }}</a>
 
           </el-upload>
-
-          <a
-            class="md-primary pointer"
-            @click="support"
-          >{{ $t('about.support') }}</a>
 
         </div>
       </div>
@@ -188,10 +179,6 @@ export default {
         }
       })
     },
-    support() {
-      const url = 'https://support.fit2cloud.com/'
-      window.open(url, '_blank')
-    },
     beforeUpload(file) {
       this.importLic(file)
       return false
@@ -226,6 +213,12 @@ export default {
         text-align: center;
         padding: 20px 0;
         background-size: 100% 100%;
+    }
+    .license-header-title {
+        color: #fff;
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 60px;
     }
 
     .license-content {

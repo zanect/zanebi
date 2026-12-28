@@ -1,24 +1,24 @@
 #!/bin/bash
 # chkconfig: 2345 10 90
-# description: DATAEASE service
+# description: Zanebi service
 
-function startDATAEASE
+function startZanebi
 {
     dectl reload
 }
 
-function stopDATAEASE
+function stopZanebi
 {
     dectl uninstall
 }
 
-function restartDATAEASE
+function restartZanebi
 {
-    stopDATAEASE
-    startDATAEASE
+    stopZanebi
+    startZanebi
 }
 
-function statusDATAEASE
+function statusZanebi
 {
     dectl status
 }
@@ -26,16 +26,16 @@ function statusDATAEASE
 export HOSTNAME=$HOSTNAME
 case "$1" in
         start)
-                startDATAEASE
+                startZanebi
                 ;;
         stop)
-                stopDATAEASE
+                stopZanebi
                 ;;
         restart)
-                restartDATAEASE
+                restartZanebi
                 ;;
         status)
-                statusDATAEASE
+                statusZanebi
                 ;;
         *)
                 echo "Usage: $0 {start|stop|restart|status}"

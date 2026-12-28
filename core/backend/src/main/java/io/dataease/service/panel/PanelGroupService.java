@@ -24,7 +24,6 @@ import io.dataease.dto.dataset.DataSetTaskDTO;
 import io.dataease.dto.dataset.DataTableInfoDTO;
 import io.dataease.dto.panel.PanelExport2App;
 import io.dataease.dto.panel.PanelGroupDTO;
-import io.dataease.dto.panel.PanelTemplateFileDTO;
 import io.dataease.dto.panel.po.PanelViewInsertDTO;
 import io.dataease.exception.DataEaseException;
 import io.dataease.ext.*;
@@ -500,16 +499,6 @@ public class PanelGroupService {
                 dynamicData = request.getDynamicData();
                 staticResource = request.getStaticResource();
                 mobileLayout = panelViewService.haveMobileLayout(templateData);
-            } else if (PanelConstants.NEW_PANEL_FROM.NEW_MARKET_TEMPLATE.equals(newFrom)) {
-                PanelTemplateFileDTO templateFileInfo = getTemplateFromMarket(request.getTemplateUrl());
-                if (templateFileInfo == null) {
-                    DataEaseException.throwException("Can't find the template's info from market,please check");
-                }
-                templateStyle = templateFileInfo.getPanelStyle();
-                templateData = templateFileInfo.getPanelData();
-                dynamicData = templateFileInfo.getDynamicData();
-                staticResource = templateFileInfo.getStaticResource();
-                mobileLayout = panelViewService.haveMobileLayout(templateData);
             }
             Map<String, String> dynamicDataMap = gson.fromJson(dynamicData, Map.class);
             if (dynamicDataMap == null) {
@@ -825,16 +814,6 @@ public class PanelGroupService {
         panelGroupMapper.updateByPrimaryKeySelective(panelGroup);
     }
 
-
-    public PanelTemplateFileDTO getTemplateFromMarket(String templateUrl) {
-        if (StringUtils.isNotEmpty(templateUrl)) {
-            Gson gson = new Gson();
-            String templateInfo = HttpClientUtil.get(templateUrl, null);
-            return gson.fromJson(templateInfo, PanelTemplateFileDTO.class);
-        } else {
-            return null;
-        }
-    }
 
     /**
      * @Description: Automatically save panel data to cache when editing

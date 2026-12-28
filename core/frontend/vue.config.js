@@ -18,6 +18,7 @@ const port = process.env.port || process.env.npm_config_port || 9528 // dev port
 const parallel = process.env.NODE_ENV === 'development'
 module.exports = {
   productionSourceMap: false,
+  transpileDependencies: ['fast-png', 'iobuffer', 'fflate', 'pako'],
   publicPath: process.env.VUE_CONTEXT_PATH,
   parallel,
   // 使用mock-server

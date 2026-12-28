@@ -1,16 +1,1 @@
-name: Issue Open Check
-
-on:
-  issues:
-    types: [opened]
-
-jobs:
-  issue-open-add-labels:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Add labels
-        uses: actions-cool/issues-helper@v2
-        if: ${{ !github.event.comment.pull_request.pull_request }}
-        with:
-          actions: 'add-labels'
-          labels: '状态:待处理'
+# 原上游仓库的 issue 标签工作流已移除，保留空文件占位。

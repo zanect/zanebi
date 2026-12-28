@@ -30,7 +30,7 @@
 		},
 		onShareAppMessage() {
 			return {
-				title: '欢迎体验dataease-mobile',
+				title: '欢迎体验Zanebi',
 				path: '/pages/tabBar/home/index'
 			}
 		},

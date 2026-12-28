@@ -126,20 +126,9 @@ export default {
       marketTabs: null,
       marketActiveTab: null,
       searchText: null,
-      panelForm: {
-        name: null,
-        pid: null,
-        nodeType: 'panel',
-        templateUrl: null,
-        newFrom: 'new_market_template',
-        panelType: 'self',
-        panelStyle: JSON.stringify(DEFAULT_COMMON_CANVAS_STYLE_STRING),
-        panelData: '[]'
-      },
       panelGroupList: [],
       curApplyTemplate: null,
       folderSelectShow: false,
-      baseUrl: 'https://dataease.io/templates',
       currentTemplateShowList: [],
       networkStatus: true,
       curTemplate: {}
@@ -241,11 +230,7 @@ export default {
     },
     previewTemplate(template) {
       this.curTemplate = template
-      if (template.thumbnail.indexOf('http') > -1) {
-        this.templatePreviewUrl = template.thumbnail
-      } else {
-        this.templatePreviewUrl = this.baseUrl + template.thumbnail
-      }
+      this.templatePreviewUrl = template.thumbnail
     },
     asideActiveChange(prop) {
       this.asideActive = prop
