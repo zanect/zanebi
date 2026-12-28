@@ -17,6 +17,7 @@ import io.dataease.plugins.datasource.provider.Provider;
 import com.jayway.jsonpath.JsonPath;
 import io.dataease.commons.utils.HttpClientConfig;
 import io.dataease.commons.utils.HttpClientUtil;
+import io.dataease.commons.query.QueryGuard;
 import io.dataease.controller.request.datasource.ApiDefinition;
 import io.dataease.controller.request.datasource.ApiDefinitionRequest;
 
@@ -39,13 +40,17 @@ public class ApiProvider extends Provider {
 
     @Resource
     private SystemParameterService systemParameterService;
+    @Resource
+    private QueryGuard queryGuard;
 
     @Override
     public List<String[]> getData(DatasourceRequest datasourceRequest) throws Exception {
         BasicInfo basicInfo = systemParameterService.basicInfo();
         ApiDefinition apiDefinition = checkApiDefinition(datasourceRequest);
         String response = execHttpRequest(apiDefinition, StringUtils.isNotBlank(basicInfo.getFrontTimeOut()) ? Integer.parseInt(basicInfo.getFrontTimeOut()) : 10);
-        return fetchResult(response, apiDefinition);
+        List<String[]> rows = fetchResult(response, apiDefinition);
+        queryGuard.validateRows(rows);
+        return rows;
     }
 
     @Override
@@ -78,6 +83,7 @@ public class ApiProvider extends Provider {
         fieldList = getTableFields(apiDefinition);
         result.put("fieldList", fieldList);
         dataList = fetchResult(response, apiDefinition);
+        queryGuard.validateRows(dataList);
         result.put("dataList", dataList);
         return result;
     }

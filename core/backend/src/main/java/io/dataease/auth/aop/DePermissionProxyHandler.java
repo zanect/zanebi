@@ -42,6 +42,8 @@ public class DePermissionProxyHandler {
                 AuthUtils.setProxyUser(proxy.getUserId());
             }
             return point.proceed(args);
+        } catch (DataEaseException e) {
+            throw e;
         } catch (Throwable throwable) {
             LogUtil.error(throwable.getMessage(), throwable);
             DataEaseException.throwException(throwable);

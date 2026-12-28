@@ -8,6 +8,7 @@ import io.dataease.controller.request.datasource.es.EsResponse;
 import io.dataease.controller.request.datasource.es.Request;
 import io.dataease.controller.request.datasource.es.RequestWithCursor;
 import io.dataease.dto.datasource.EsConfiguration;
+import io.dataease.commons.query.QueryGuard;
 import io.dataease.exception.DataEaseException;
 import io.dataease.i18n.Translator;
 import io.dataease.plugins.common.constants.datasource.EsSqlLConstants;
@@ -21,12 +22,17 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
+
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service("esProviders")
 public class EsProvider extends Provider {
+
+    @Resource
+    private QueryGuard queryGuard;
 
 
     /**
@@ -82,6 +88,7 @@ public class EsProvider extends Provider {
             e.printStackTrace();
             DataEaseException.throwException(e);
         }
+        queryGuard.validateRows(list);
         return list;
     }
 
@@ -94,6 +101,7 @@ public class EsProvider extends Provider {
         } catch (Exception e) {
             DataEaseException.throwException(e);
         }
+        queryGuard.validateRows(list);
         return list;
     }
 
@@ -203,6 +211,7 @@ public class EsProvider extends Provider {
         } catch (Exception e) {
             DataEaseException.throwException(e);
         }
+        queryGuard.validateRows((List<String[]>) result.get("dataList"));
         return result;
     }
 

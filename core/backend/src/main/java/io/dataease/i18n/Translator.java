@@ -37,6 +37,10 @@ public class Translator {
         return messageSource.getMessage(key, null, key, LocaleContextHolder.getLocale());
     }
 
+    public static String get(String key, Object... args) {
+        return messageSource.getMessage(key, args, key, LocaleContextHolder.getLocale());
+    }
+
     private static Object translateRawString(String key, String rawString) {
         if (StringUtils.isBlank(rawString)) {
             return rawString;

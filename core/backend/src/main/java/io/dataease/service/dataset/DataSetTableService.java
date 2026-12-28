@@ -17,6 +17,7 @@ import io.dataease.auth.annotation.DeCleaner;
 import io.dataease.auth.api.dto.CurrentUserDto;
 import io.dataease.commons.constants.*;
 import io.dataease.commons.exception.DEException;
+import io.dataease.commons.query.QueryGuard;
 import io.dataease.commons.utils.*;
 import io.dataease.controller.ResultHolder;
 import io.dataease.controller.dataset.request.DataSetTaskInstanceGridRequest;
@@ -146,6 +147,8 @@ public class DataSetTableService {
     private DatasourceService datasourceService;
     @Resource
     private DatasetSqlLogMapper datasetSqlLogMapper;
+    @Resource
+    private QueryGuard queryGuard;
 
     private static boolean isUpdatingDatasetTableStatus = false;
     private static final String lastUpdateTime = "${__last_update_time__}";
@@ -571,6 +574,7 @@ public class DataSetTableService {
 
     public Map<String, Object> getPreviewData(DataSetTableRequest dataSetTableRequest, Integer page, Integer pageSize,
                                               List<DatasetTableField> extFields, DatasetRowPermissionsTreeObj extTree) throws Exception {
+        try (QueryGuard.Permit ignored = queryGuard.acquire()) {
         Map<String, Object> map = new HashMap<>();
         String syncStatus = "";
         DatasetTableField datasetTableField = DatasetTableField.builder().tableId(dataSetTableRequest.getId())
@@ -972,6 +976,7 @@ public class DataSetTableService {
         map.put("syncStatus", syncStatus);
 
         return map;
+        }
     }
 
     public List<SqlVariableDetails> datasetParams(String type, String id) {
@@ -3056,6 +3061,10 @@ public class DataSetTableService {
             wb.write(outputStream);
             outputStream.flush();
             outputStream.close();
+        } catch (DataEaseException e) {
+            throw e;
+        } catch (DEException e) {
+            throw e;
         } catch (Exception e) {
             DataEaseException.throwException(e);
         }

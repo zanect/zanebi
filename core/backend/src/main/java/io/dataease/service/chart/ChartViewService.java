@@ -10,6 +10,7 @@ import io.dataease.auth.service.AuthUserService;
 import io.dataease.commons.constants.CommonConstants;
 import io.dataease.commons.constants.JdbcConstants;
 import io.dataease.commons.exception.DEException;
+import io.dataease.commons.query.QueryGuard;
 import io.dataease.commons.model.PluginViewSetImpl;
 import io.dataease.commons.utils.AuthUtils;
 import io.dataease.commons.utils.BeanUtils;
@@ -118,6 +119,8 @@ public class ChartViewService {
     private ChartViewCacheService chartViewCacheService;
     @Resource
     private ChartViewFieldService chartViewFieldService;
+    @Resource
+    private QueryGuard queryGuard;
     @Resource
     private PermissionsTreeService permissionsTreeService;
     @Resource
@@ -309,32 +312,35 @@ public class ChartViewService {
     }
 
     public ChartViewDTO getData(String id, ChartExtRequest request) throws Exception {
-        try {
-            ChartViewDTO view = this.getOne(id, request.getQueryFrom());
-            DatasetTable datasetTable = dataSetTableService.get(view.getTableId());
-            if (ObjectUtils.isNotEmpty(datasetTable)) {
-                view.setDatasetMode(datasetTable.getMode());
-                Datasource datasource = datasourceService.get(datasetTable.getDataSourceId());
-                view.setDatasourceType(datasource != null ? datasource.getType() : null);
-            }
-            // 如果是从仪表板获取视图数据，则仪表板的查询模式，查询结果的数量，覆盖视图对应的属性
-            if (CommonConstants.VIEW_RESULT_MODE.CUSTOM.equals(request.getResultMode())) {
-                view.setResultMode(request.getResultMode());
-                view.setResultCount(request.getResultCount());
-            }
-            // 数据来源在模板中直接从模板取数据
-            if (CommonConstants.VIEW_DATA_FROM.TEMPLATE.equals(view.getDataFrom())) {
-                return extendDataService.getChartDataInfo(id, view);
-            } else {
-                return calcData(view, request, request.isCache());
-            }
+        try (QueryGuard.Permit ignored = queryGuard.acquire()) {
+            try {
+                ChartViewDTO view = this.getOne(id, request.getQueryFrom());
+                DatasetTable datasetTable = dataSetTableService.get(view.getTableId());
+                if (ObjectUtils.isNotEmpty(datasetTable)) {
+                    view.setDatasetMode(datasetTable.getMode());
+                    Datasource datasource = datasourceService.get(datasetTable.getDataSourceId());
+                    view.setDatasourceType(datasource != null ? datasource.getType() : null);
+                }
+                // 如果是从仪表板获取视图数据，则仪表板的查询模式，查询结果的数量，覆盖视图对应的属性
+                if (CommonConstants.VIEW_RESULT_MODE.CUSTOM.equals(request.getResultMode())) {
+                    view.setResultMode(request.getResultMode());
+                    view.setResultCount(request.getResultCount());
+                }
+                // 数据来源在模板中直接从模板取数据
+                if (CommonConstants.VIEW_DATA_FROM.TEMPLATE.equals(view.getDataFrom())) {
+                    return extendDataService.getChartDataInfo(id, view);
+                } else {
+                    return calcData(view, request, request.isCache());
+                }
 
-        } catch (Exception e) {
-            e.printStackTrace();
-            DataEaseException.throwException(e);
+            } catch (DataEaseException e) {
+                throw e;
+            } catch (Exception e) {
+                e.printStackTrace();
+                DataEaseException.throwException(e);
+            }
+            return null;
         }
-        return null;
-
     }
 
     public List<String[]> sqlData(ChartViewDTO view, ChartExtRequest requestList, boolean cache, String fieldId) throws Exception {
@@ -693,11 +699,19 @@ public class ChartViewService {
                 }
             } else {
                 if (StringUtils.equalsIgnoreCase(view.getResultMode(), "custom")) {
+                    long resultCount = view.getResultCount() == null ? 0L : view.getResultCount().longValue();
+                    long pullLimit = queryGuard.getPullRowLimit();
                     chartExtRequest.setGoPage(1L);
-                    chartExtRequest.setPageSize(view.getResultCount().longValue());
-                } else if (!chartExtRequest.getExcelExportFlag()) {
-                    chartExtRequest.setGoPage(null);
-                    chartExtRequest.setPageSize(null);
+                    chartExtRequest.setPageSize(pullLimit > 0 ? Math.min(resultCount, pullLimit) : resultCount);
+                } else {
+                    long pullLimit = queryGuard.getPullRowLimit();
+                    if (pullLimit > 0) {
+                        chartExtRequest.setGoPage(1L);
+                        chartExtRequest.setPageSize(pullLimit);
+                    } else {
+                        chartExtRequest.setGoPage(null);
+                        chartExtRequest.setPageSize(null);
+                    }
                 }
             }
         } else {

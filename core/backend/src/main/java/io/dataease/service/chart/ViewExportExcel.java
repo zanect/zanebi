@@ -10,6 +10,7 @@ import com.google.gson.Gson;
 
 import io.dataease.auth.annotation.DePermissionProxy;
 import io.dataease.commons.exception.DEException;
+import io.dataease.exception.DataEaseException;
 import io.dataease.commons.model.excel.ExcelSheetModel;
 import io.dataease.commons.utils.ExcelUtils;
 import io.dataease.commons.utils.LogUtil;
@@ -89,6 +90,10 @@ public class ViewExportExcel {
         try {
             ChartViewService chartViewService = SpringContextUtil.getBean(ChartViewService.class);
             chartViewDTO = chartViewService.getData(viewId, request);
+        } catch (DataEaseException e) {
+            throw e;
+        } catch (DEException e) {
+            throw e;
         } catch (Exception e) {
             LogUtil.error(e.getMessage());
             DEException.throwException(e);

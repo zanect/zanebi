@@ -1,6 +1,7 @@
 package io.dataease.provider.engine.doris;
 
 import com.alibaba.fastjson.JSONArray;
+import io.dataease.commons.query.QueryGuard;
 import io.dataease.plugins.common.base.domain.ChartViewWithBLOBs;
 import io.dataease.plugins.common.base.domain.DatasetTableField;
 import io.dataease.plugins.common.base.domain.DatasetTableFieldExample;
@@ -49,6 +50,8 @@ import static io.dataease.plugins.common.constants.datasource.SQLConstants.TABLE
 public class DorisQueryProvider extends QueryProvider {
     @Resource
     private DatasetTableFieldMapper datasetTableFieldMapper;
+    @Resource
+    private QueryGuard queryGuard;
 
     @Override
     public Integer transFieldType(String field) {
@@ -216,7 +219,8 @@ public class DorisQueryProvider extends QueryProvider {
         st.add("groups", outFieldList);
         if (CollectionUtils.isNotEmpty(xOrders)) {
             st.add("orders", xOrders);
-            return st.render() + " LIMIT 0, 10000000";
+            long pullLimit = queryGuard.getPullRowLimit();
+            return st.render() + (pullLimit > 0 ? " LIMIT 0, " + pullLimit : "");
         }
         return st.render();
     }

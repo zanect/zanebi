@@ -1,8 +1,10 @@
 package io.dataease.provider.datasource;
 
 import com.alibaba.druid.pool.DruidDataSource;
+import com.alibaba.druid.pool.DruidConnectionHolder;
 import com.alibaba.druid.pool.DruidPooledConnection;
 import com.google.gson.Gson;
+import io.dataease.commons.query.QueryGuard;
 import io.dataease.commons.utils.LogUtil;
 import io.dataease.dto.datasource.*;
 import io.dataease.exception.DataEaseException;
@@ -33,6 +35,8 @@ public class JdbcProvider extends DefaultJdbcProvider {
 
     @Resource
     private DeDriverMapper deDriverMapper;
+    @Resource
+    private QueryGuard queryGuard;
 
     @Override
     public boolean isUseDatasourcePool() {
@@ -245,12 +249,32 @@ public class JdbcProvider extends DefaultJdbcProvider {
         List<TableField> fieldList;
         JdbcConfiguration jdbcConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), JdbcConfiguration.class);
         int queryTimeout = jdbcConfiguration.getQueryTimeout() > 0 ? jdbcConfiguration.getQueryTimeout() : 0;
-        try (Connection connection = getConnectionFromPool(datasourceRequest); Statement stat = connection.createStatement(); ResultSet rs = stat.executeQuery(datasourceRequest.getQuery())) {
-            fieldList = fetchResultField(rs, datasourceRequest);
-            result.put("fieldList", fieldList);
-            dataList = getDataResult(rs, datasourceRequest);
-            result.put("dataList", dataList);
-            return result;
+        String dsType = datasourceRequest.getDatasource().getType();
+        try (Connection connection = getConnectionFromPool(datasourceRequest)) {
+            boolean restoreAutoCommit = false;
+            boolean streaming = isStreamingType(dsType);
+            try {
+                restoreAutoCommit = configureStreaming(connection, dsType);
+                try (Statement stat = getStatement(connection, queryTimeout)) {
+                    applyFetchSize(stat, dsType);
+                    try (ResultSet rs = stat.executeQuery(datasourceRequest.getQuery())) {
+                        fieldList = fetchResultField(rs, datasourceRequest);
+                        result.put("fieldList", fieldList);
+                        dataList = getDataResult(rs, datasourceRequest, stat, connection);
+                        result.put("dataList", dataList);
+                        return result;
+                    }
+                }
+            } catch (Exception e) {
+                if (streaming) {
+                    discardPooledConnection(connection);
+                }
+                throw e;
+            } finally {
+                restoreConnectionAutoCommit(connection, restoreAutoCommit);
+            }
+        } catch (DataEaseException e) {
+            throw e;
         } catch (SQLException e) {
             DataEaseException.throwException(e);
         } catch (Exception e) {
@@ -259,7 +283,7 @@ public class JdbcProvider extends DefaultJdbcProvider {
         return new HashMap<>();
     }
 
-    private List<String[]> getDataResult(ResultSet rs, DatasourceRequest datasourceRequest) throws Exception {
+    private List<String[]> getDataResult(ResultSet rs, DatasourceRequest datasourceRequest, Statement stat, Connection connection) throws Exception {
         String charset = null;
         String targetCharset = "UTF-8";
         if (datasourceRequest != null && datasourceRequest.getDatasource().getType().equalsIgnoreCase("oracle")) {
@@ -274,6 +298,8 @@ public class JdbcProvider extends DefaultJdbcProvider {
         List<String[]> list = new LinkedList<>();
         ResultSetMetaData metaData = rs.getMetaData();
         int columnCount = metaData.getColumnCount();
+        long rowCount = 0;
+        long totalBytes = 0;
         while (rs.next()) {
             String[] row = new String[columnCount];
             for (int j = 0; j < columnCount; j++) {
@@ -306,9 +332,97 @@ public class JdbcProvider extends DefaultJdbcProvider {
                         break;
                 }
             }
+            rowCount++;
+            totalBytes += queryGuard.estimateRowBytes(row);
+            boolean rowExceeded = queryGuard.getMaxRows() > 0 && rowCount > queryGuard.getMaxRows();
+            boolean dataExceeded = queryGuard.getMaxDataBytes() > 0 && totalBytes > queryGuard.getMaxDataBytes();
+            if (rowExceeded || dataExceeded) {
+                abortQuery(connection, stat);
+                if (rowExceeded) {
+                    DataEaseException.throwException(queryGuard.rowLimitMessage());
+                }
+                DataEaseException.throwException(queryGuard.dataLimitMessage());
+            }
             list.add(row);
         }
         return list;
+    }
+
+    private void abortQuery(Connection connection, Statement stat) {
+        if (stat != null) {
+            try {
+                stat.cancel();
+            } catch (Exception ignore) {
+            }
+        }
+        discardPooledConnection(connection);
+    }
+
+    private void discardPooledConnection(Connection connection) {
+        if (connection == null) {
+            return;
+        }
+        if (connection instanceof DruidPooledConnection) {
+            DruidPooledConnection pooled = (DruidPooledConnection) connection;
+            DruidConnectionHolder holder = pooled.getConnectionHolder();
+            if (holder != null && holder.getDataSource() instanceof DruidDataSource) {
+                ((DruidDataSource) holder.getDataSource()).discardConnection(holder);
+                pooled.disable(new SQLException("Query result exceeded safety boundary"));
+            }
+            return;
+        }
+        try {
+            connection.close();
+        } catch (Exception ignore) {
+        }
+    }
+
+    private boolean isStreamingType(String dsType) {
+        if (dsType == null) {
+            return false;
+        }
+        String type = dsType.toLowerCase(Locale.ROOT);
+        return type.equals("mysql") || type.equals("mariadb") || type.equals("tidb") || type.equals("starrocks")
+                || type.equals("ds_doris") || type.equals("engine_mysql") || type.equals("engine_doris")
+                || type.equals("pg") || type.equals("redshift");
+    }
+
+    private boolean configureStreaming(Connection connection, String dsType) throws SQLException {
+        if (dsType == null) {
+            return false;
+        }
+        String type = dsType.toLowerCase(Locale.ROOT);
+        if ((type.equals("pg") || type.equals("redshift")) && connection.getAutoCommit()) {
+            connection.setAutoCommit(false);
+            return true;
+        }
+        return false;
+    }
+
+    private void applyFetchSize(Statement stat, String dsType) {
+        if (dsType == null) {
+            return;
+        }
+        String type = dsType.toLowerCase(Locale.ROOT);
+        try {
+            if (type.equals("mysql") || type.equals("mariadb") || type.equals("tidb") || type.equals("starrocks")
+                    || type.equals("ds_doris") || type.equals("engine_mysql") || type.equals("engine_doris")) {
+                stat.setFetchSize(Integer.MIN_VALUE);
+            } else if (type.equals("pg") || type.equals("redshift")) {
+                stat.setFetchSize(1000);
+            }
+        } catch (Exception ignore) {
+        }
+    }
+
+    private void restoreConnectionAutoCommit(Connection connection, boolean restore) {
+        if (!restore) {
+            return;
+        }
+        try {
+            connection.setAutoCommit(true);
+        } catch (Exception ignore) {
+        }
     }
 
     private List<TableField> fetchResultField(ResultSet rs, DatasourceRequest datasourceRequest) throws Exception {
@@ -346,16 +460,45 @@ public class JdbcProvider extends DefaultJdbcProvider {
 
     @Override
     public List<String[]> getData(DatasourceRequest dsr) throws Exception {
+        List<String[]> list = fetchRows(dsr);
+        if (dsr.isPageable() && (dsr.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.sqlServer.name()) || dsr.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.db2.name()))) {
+            Integer realSize = dsr.getPage() * dsr.getPageSize() < list.size() ? dsr.getPage() * dsr.getPageSize() : list.size();
+            list = list.subList((dsr.getPage() - 1) * dsr.getPageSize(), realSize);
+        }
+        return list;
+    }
+
+    @Override
+    public List<String[]> fetchResult(DatasourceRequest dsr) throws Exception {
+        return fetchRows(dsr);
+    }
+
+    private List<String[]> fetchRows(DatasourceRequest dsr) throws Exception {
         List<String[]> list = new LinkedList<>();
         JdbcConfiguration jdbcConfiguration = new Gson().fromJson(dsr.getDatasource().getConfiguration(), JdbcConfiguration.class);
         int queryTimeout = jdbcConfiguration.getQueryTimeout() > 0 ? jdbcConfiguration.getQueryTimeout() : 0;
-        try (Connection connection = getConnectionFromPool(dsr); Statement stat = getStatement(connection, queryTimeout); ResultSet rs = stat.executeQuery(dsr.getQuery())) {
-            list = getDataResult(rs, dsr);
-            if (dsr.isPageable() && (dsr.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.sqlServer.name()) || dsr.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.db2.name()))) {
-                Integer realSize = dsr.getPage() * dsr.getPageSize() < list.size() ? dsr.getPage() * dsr.getPageSize() : list.size();
-                list = list.subList((dsr.getPage() - 1) * dsr.getPageSize(), realSize);
+        String dsType = dsr.getDatasource().getType();
+        try (Connection connection = getConnectionFromPool(dsr)) {
+            boolean restoreAutoCommit = false;
+            boolean streaming = isStreamingType(dsType);
+            try {
+                restoreAutoCommit = configureStreaming(connection, dsType);
+                try (Statement stat = getStatement(connection, queryTimeout)) {
+                    applyFetchSize(stat, dsType);
+                    try (ResultSet rs = stat.executeQuery(dsr.getQuery())) {
+                        list = getDataResult(rs, dsr, stat, connection);
+                    }
+                }
+            } catch (Exception e) {
+                if (streaming) {
+                    discardPooledConnection(connection);
+                }
+                throw e;
+            } finally {
+                restoreConnectionAutoCommit(connection, restoreAutoCommit);
             }
-
+        } catch (DataEaseException e) {
+            throw e;
         } catch (SQLException e) {
             DataEaseException.throwException("SQL ERROR" + e.getMessage());
         } catch (Exception e) {
