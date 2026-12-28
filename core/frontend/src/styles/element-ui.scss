@@ -24,6 +24,20 @@
   margin: 0 auto;
 }
 
+@media (max-width: 1100px) {
+  .el-dialog:not(.is-fullscreen) {
+    max-width: calc(100vw - 24px);
+  }
+
+  .el-dialog__body {
+    overflow-x: auto;
+  }
+
+  .el-message-box {
+    max-width: calc(100vw - 24px);
+  }
+}
+
 // refine element ui upload
 .upload-container {
   .el-upload {

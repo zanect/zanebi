@@ -297,7 +297,7 @@
       width="1000px"
       class="dialog-css"
     >
-      <el-row style="width: 800px;">
+      <el-row style="width: 100%; max-width: 800px;">
         <el-form
           ref="form"
           :model="table"

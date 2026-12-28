@@ -538,12 +538,12 @@ export default {
 }
 
 .login-container {
-  min-width: 900px;
-  width: 1280px;
+  min-width: 0;
+  width: min(1280px, calc(100vw - 32px));
   height: 520px;
   background-color: var(--ContentBG, #FFFFFF);
   @media only screen and (max-width: 1280px) {
-    width: 900px;
+    width: min(900px, calc(100vw - 32px));
     height: 380px;
   }
 

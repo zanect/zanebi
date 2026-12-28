@@ -20,7 +20,6 @@
     <el-menu
       class="de-top-menu"
       mode="horizontal"
-      :style="{'margin-left': '260px', 'position': 'absolute'}"
       active-text-color="#FFFFFF"
       :default-active="activeMenu"
       @select="handleSelect"
@@ -64,15 +63,11 @@
       <el-dropdown
         ref="my-drop"
         class="top-dropdown"
-        style="display: flex;align-items: center; width:100px;"
         trigger="click"
       >
-        <div
-          class="el-dropdown-link"
-          style="display: flex;color: var(--TopTextColor);font-size: 14px; width:100%;"
-        >
-          <span style="max-width:80px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;">{{ name }}</span>
-          <span><i class="el-icon-arrow-down el-icon--right" /></span>
+        <div class="el-dropdown-link">
+          <span class="top-dropdown-name">{{ name }}</span>
+          <span class="top-dropdown-arrow"><i class="el-icon-arrow-down el-icon--right" /></span>
         </div>
         <el-dropdown-menu slot="dropdown">
           <router-link to="/person-info/index">
@@ -413,6 +408,21 @@ export default {
 .el-dropdown-link {
   cursor: pointer;
   color: #1e212a;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  font-size: 14px;
+}
+
+.top-dropdown-name {
+  max-width: 72px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.top-dropdown-arrow {
+  flex: 0 0 auto;
 }
 
 .el-icon-arrow-down {
@@ -420,9 +430,12 @@ export default {
 }
 
 .top-dropdown {
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  width: 100px;
+  box-sizing: border-box;
   padding: 10px 8px;
-  height: 100%;
+  height: 56px;
   font-size: 16px;
   color: #1e212a;
   vertical-align: text-bottom;

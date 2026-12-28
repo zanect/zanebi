@@ -1,20 +1,23 @@
 .top-nav {
   width: 100%;
+  height: 56px;
   position: fixed;
   top: 0;
   left: 0;
   z-index: 1001;
   overflow: hidden;
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid var(--TopBG, #E6E6E6);
-  background-color: var(--TopBG, #f1f3f8); 
+  background-color: var(--TopBG, #f1f3f8);
   .log {
+    flex: 0 0 260px;
+    box-sizing: border-box;
     padding: 0 16px;
     line-height: 56px;
     height: 56px;
     font-size: 24px;
     font-weight: bold;
-
-    float: left;
 
     img {
       width: auto;
@@ -23,11 +26,35 @@
   }
 
   .el-menu {
-    float: left;
+    flex: 1 1 auto;
+    min-width: 0;
+    float: none;
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    margin: 0 !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     border: none !important;
     background-color: var(--TopBG, #f1f3f8) !important;
+    &::-webkit-scrollbar {
+      display: none;
+    }
     .nav-item {
+      flex: 0 0 auto;
       display: inline-block;
+      height: 56px;
+
+      .el-menu-item {
+        height: 56px;
+        line-height: 56px;
+        box-sizing: border-box;
+        padding: 0 20px;
+      }
 
       .el-menu-item:not(.is-active) {
         color: var(--TopTextColor, #1e212a);
@@ -55,7 +82,9 @@
 
 
   .right-menu {
-    float: right;
+    flex: 0 0 auto;
+    float: none;
+    margin-left: auto;
     height: 56px;
     display: flex;
     flex-direction: row;
@@ -71,7 +100,7 @@
       padding: 10px 8px;
       height: 100%;
       font-size: 18px;
-      
+
       vertical-align: text-bottom;
 
       &.hover-effect {
@@ -115,6 +144,47 @@
           top: 25px;
           font-size: 12px;
         }
+      }
+    }
+  }
+}
+
+@media (max-width: 1200px) {
+  .top-nav .log {
+    flex-basis: 180px;
+  }
+}
+
+@media (max-width: 900px) {
+  .top-nav {
+    .log {
+      flex-basis: 150px;
+      padding: 0 8px;
+
+      .top-nav-logo-icon {
+        width: 110px;
+        height: 36px;
+        padding-top: 12px;
+      }
+    }
+
+    .el-menu .nav-item .el-menu-item {
+      padding: 0 12px;
+    }
+
+    .right-menu {
+      .right-menu-item {
+        padding: 10px 5px;
+      }
+
+      .top-dropdown {
+        width: 84px;
+        padding: 10px 6px;
+        margin-right: 4px;
+      }
+
+      .top-dropdown-name {
+        max-width: 54px;
       }
     }
   }
