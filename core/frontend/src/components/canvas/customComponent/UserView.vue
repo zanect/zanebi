@@ -407,7 +407,7 @@ export default {
       return this.httpRequest.status && this.chart.type && this.chart.type === 'label'
     },
     loadingFlag() {
-      return (this.canvasStyleData.refreshViewLoading || (!this.innerRefreshTimer && this.searchCount === 0)) && this.requestStatus === 'waiting'
+      return !!(this.canvasStyleData.refreshViewLoading && this.requestStatus === 'waiting')
     },
     panelInfo() {
       return this.$store.state.panel.panelInfo

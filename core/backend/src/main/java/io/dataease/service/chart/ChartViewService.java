@@ -312,34 +312,38 @@ public class ChartViewService {
     }
 
     public ChartViewDTO getData(String id, ChartExtRequest request) throws Exception {
-        try (QueryGuard.Permit ignored = queryGuard.acquire()) {
-            try {
-                ChartViewDTO view = this.getOne(id, request.getQueryFrom());
-                DatasetTable datasetTable = dataSetTableService.get(view.getTableId());
-                if (ObjectUtils.isNotEmpty(datasetTable)) {
-                    view.setDatasetMode(datasetTable.getMode());
-                    Datasource datasource = datasourceService.get(datasetTable.getDataSourceId());
-                    view.setDatasourceType(datasource != null ? datasource.getType() : null);
-                }
-                // 如果是从仪表板获取视图数据，则仪表板的查询模式，查询结果的数量，覆盖视图对应的属性
-                if (CommonConstants.VIEW_RESULT_MODE.CUSTOM.equals(request.getResultMode())) {
-                    view.setResultMode(request.getResultMode());
-                    view.setResultCount(request.getResultCount());
-                }
-                // 数据来源在模板中直接从模板取数据
-                if (CommonConstants.VIEW_DATA_FROM.TEMPLATE.equals(view.getDataFrom())) {
-                    return extendDataService.getChartDataInfo(id, view);
-                } else {
-                    return calcData(view, request, request.isCache());
-                }
-
-            } catch (DataEaseException e) {
-                throw e;
-            } catch (Exception e) {
-                e.printStackTrace();
-                DataEaseException.throwException(e);
+        try {
+            ChartViewDTO view = this.getOne(id, request.getQueryFrom());
+            DatasetTable datasetTable = dataSetTableService.get(view.getTableId());
+            if (ObjectUtils.isNotEmpty(datasetTable)) {
+                view.setDatasetMode(datasetTable.getMode());
+                Datasource datasource = datasourceService.get(datasetTable.getDataSourceId());
+                view.setDatasourceType(datasource != null ? datasource.getType() : null);
             }
-            return null;
+            // 如果是从仪表板获取视图数据，则仪表板的查询模式，查询结果的数量，覆盖视图对应的属性
+            if (CommonConstants.VIEW_RESULT_MODE.CUSTOM.equals(request.getResultMode())) {
+                view.setResultMode(request.getResultMode());
+                view.setResultCount(request.getResultCount());
+            }
+            // 数据来源在模板中直接从模板取数据
+            if (CommonConstants.VIEW_DATA_FROM.TEMPLATE.equals(view.getDataFrom())) {
+                return extendDataService.getChartDataInfo(id, view);
+            } else {
+                return calcData(view, request, request.isCache());
+            }
+
+        } catch (DataEaseException e) {
+            throw e;
+        } catch (Exception e) {
+            e.printStackTrace();
+            DataEaseException.throwException(e);
+        }
+        return null;
+    }
+
+    private List<String[]> fetchData(Provider datasourceProvider, DatasourceRequest datasourceRequest) throws Exception {
+        try (QueryGuard.Permit ignored = queryGuard.acquire()) {
+            return datasourceProvider.getData(datasourceRequest);
         }
     }
 
@@ -470,7 +474,7 @@ public class ChartViewService {
                 return new ArrayList<String[]>();
             }
             datasourceRequest.setQuery(sql);
-            data = datasourceProvider.getData(datasourceRequest);
+            data = fetchData(datasourceProvider, datasourceRequest);
             return data;
             // 如果是插件到此结束
         }
@@ -552,7 +556,7 @@ public class ChartViewService {
             List<ChartViewFieldDTO> yAxisForRequest = new ArrayList<>();
             yAxisForRequest.addAll(yAxis);
             datasourceRequest.setYAxis(yAxisForRequest);
-            data = datasourceProvider.getData(datasourceRequest);
+            data = fetchData(datasourceProvider, datasourceRequest);
         } else if (table.getMode() == 1) {// 抽取
             datasourceRequest.setDatasource(ds);
             String tableName = "ds_" + table.getId().replaceAll("-", "_");
@@ -574,10 +578,12 @@ public class ChartViewService {
                     || CollectionUtils.isNotEmpty(requestList.getLinkageFilters())
                     || CollectionUtils.isNotEmpty(requestList.getOuterParamsFilters())
                     || CollectionUtils.isNotEmpty(requestList.getDrill()) || CollectionUtils.isNotEmpty(rowPermissionsTree) || fields.size() != columnPermissionFields.size()) {
-                data = datasourceProvider.getData(datasourceRequest);
+                data = fetchData(datasourceProvider, datasourceRequest);
             } else {
                 try {
                     data = cacheViewData(datasourceProvider, datasourceRequest, view.getId());
+                } catch (DataEaseException e) {
+                    throw e;
                 } catch (Exception e) {
                     LogUtil.error(e);
                 } finally {
@@ -1048,7 +1054,7 @@ public class ChartViewService {
                 return emptyChartViewDTO(view);
             }
             datasourceRequest.setQuery(sql);
-            data = datasourceProvider.getData(datasourceRequest);
+            data = fetchData(datasourceProvider, datasourceRequest);
 
             Map<String, Object> mapChart = pluginViewResult(pluginViewParam, view, data, isDrill);
             Map<String, Object> mapTableNormal = ChartDataBuild.transTableNormal(fieldMap, view, data, desensitizationList);
@@ -1178,7 +1184,7 @@ public class ChartViewService {
             if (StringUtils.isNotEmpty(totalPageSql) && (StringUtils.isEmpty(totalPageMode) || StringUtils.equalsIgnoreCase(totalPageMode, "page"))) {
                 datasourceRequest.setQuery(totalPageSql);
                 datasourceRequest.setTotalPageFlag(true);
-                java.util.List<java.lang.String[]> tmpData = datasourceProvider.getData(datasourceRequest);
+                java.util.List<java.lang.String[]> tmpData = fetchData(datasourceProvider, datasourceRequest);
                 totalItems = CollectionUtils.isEmpty(tmpData) ? 0 : Long.valueOf(tmpData.get(0)[0]);
                 totalPage = (totalItems / pageInfo.getPageSize()) + (totalItems % pageInfo.getPageSize() > 0 ? 1 : 0);
             }
@@ -1192,7 +1198,7 @@ public class ChartViewService {
             yAxisForRequest.addAll(yAxis);
             datasourceRequest.setYAxis(yAxisForRequest);
             datasourceRequest.setTotalPageFlag(false);
-            data = datasourceProvider.getData(datasourceRequest);
+            data = fetchData(datasourceProvider, datasourceRequest);
             if (StringUtils.equalsIgnoreCase(view.getType(), "table-info") && table.getMode() == 0 && !chartExtRequest.getExcelExportFlag()) {
                 long maxRows = queryGuard.getMaxRows();
                 long allowed;
@@ -1214,12 +1220,12 @@ public class ChartViewService {
             if (CollectionUtils.isNotEmpty(assistFields)) {
                 datasourceAssistRequest.setQuery(assistSQL(datasourceRequest.getQuery(), assistFields, ds));
                 logger.info(datasourceAssistRequest.getQuery());
-                assistData = datasourceProvider.getData(datasourceAssistRequest);
+                assistData = fetchData(datasourceProvider, datasourceAssistRequest);
             }
 
             if (StringUtils.isNotBlank(detailFieldSql)) {
                 datasourceRequest.setQuery(detailFieldSql);
-                detailData = datasourceProvider.getData(datasourceRequest);
+                detailData = fetchData(datasourceProvider, datasourceRequest);
             }
         } else if (table.getMode() == 1) {// 抽取
             // 连接doris，构建doris数据源查询
@@ -1249,7 +1255,7 @@ public class ChartViewService {
             if (CollectionUtils.isNotEmpty(assistFields)) {
                 datasourceAssistRequest.setQuery(assistSQL(datasourceRequest.getQuery(), assistFields, ds));
                 logger.info(datasourceAssistRequest.getQuery());
-                assistData = datasourceProvider.getData(datasourceAssistRequest);
+                assistData = fetchData(datasourceProvider, datasourceAssistRequest);
             }
             // 仪表板有参数不使用缓存
             if (!cache || CollectionUtils.isNotEmpty(chartExtRequest.getFilter())
@@ -1258,10 +1264,12 @@ public class ChartViewService {
                     || CollectionUtils.isNotEmpty(chartExtRequest.getDrill())
                     || CollectionUtils.isNotEmpty(rowPermissionsTree)
                     || fields.size() != columnPermissionFields.size()) {
-                data = datasourceProvider.getData(datasourceRequest);
+                data = fetchData(datasourceProvider, datasourceRequest);
             } else {
                 try {
                     data = cacheViewData(datasourceProvider, datasourceRequest, view.getId());
+                } catch (DataEaseException e) {
+                    throw e;
                 } catch (Exception e) {
                     LogUtil.error(e);
                 } finally {
@@ -1273,7 +1281,7 @@ public class ChartViewService {
             }
             if (StringUtils.isNotBlank(detailFieldSql)) {
                 datasourceRequest.setQuery(detailFieldSql);
-                detailData = datasourceProvider.getData(datasourceRequest);
+                detailData = fetchData(datasourceProvider, datasourceRequest);
             }
         }
         // 自定义排序
@@ -1743,7 +1751,7 @@ public class ChartViewService {
         if (cache == null) {
             if (lock.tryLock()) {// 获取锁成功
                 try {
-                    result = datasourceProvider.getData(datasourceRequest);
+                    result = fetchData(datasourceProvider, datasourceRequest);
                     if (result != null) {
                         CacheUtils.put(JdbcConstants.VIEW_CACHE_KEY, viewId, result, null, null);
                     }

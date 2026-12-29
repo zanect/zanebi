@@ -94,11 +94,11 @@ export function panelMove(data) {
   })
 }
 
-export function findOne(id) {
+export function findOne(id, loading = true) {
   return request({
     url: 'panel/group/findOne/' + id,
     method: 'get',
-    loading: true
+    loading: loading
   })
 }
 
@@ -165,10 +165,16 @@ export function delGroup(groupId) {
   })
 }
 
-export function initPanelData(panelId, useCache = false, callback) {
-  const queryMethod = useCache ? findUserCacheRequest : findOne
+let panelDataRequestSeq = 0
+
+export function initPanelData(panelId, useCache = false, callback, loading = true) {
+  const requestSeq = ++panelDataRequestSeq
+  const queryMethod = useCache ? findUserCacheRequest : (id) => findOne(id, loading)
   // 加载视图数据
   queryMethod(panelId).then(response => {
+    if (requestSeq !== panelDataRequestSeq) {
+      return
+    }
     if (response.data) {
       // 初始化视图data和style 数据
       panelInit(JSON.parse(response.data.panelData), JSON.parse(response.data.panelStyle))

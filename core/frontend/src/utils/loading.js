@@ -1,18 +1,36 @@
 import store from '@/store'
 
-export const tryShowLoading = identification => {
-  if (!identification) return
-  // const count = store.getters.loadingMap[identification]
+let tokenSeq = 0
+const pendingTokens = {}
 
-  store.dispatch('request/addLoading', identification)
+const syncLoadingMap = () => {
+  const map = {}
+  Object.keys(pendingTokens).forEach(key => {
+    if (pendingTokens[key].size > 0) {
+      map[key] = pendingTokens[key].size
+    }
+  })
+  store.commit('request/SET_LOADING_MAP', map)
 }
 
-export const tryHideLoading = identification => {
-  if (!identification) return
-  const count = store.getters.loadingMap[identification]
-  if (count > 0) {
-    store.dispatch('request/reduceLoading', identification)
+export const tryShowLoading = identification => {
+  if (!identification) return null
+  const token = ++tokenSeq
+  if (!pendingTokens[identification]) {
+    pendingTokens[identification] = new Set()
   }
+  pendingTokens[identification].add(token)
+  syncLoadingMap()
+  return token
+}
+
+export const tryHideLoading = (identification, token) => {
+  if (!identification || !token || !pendingTokens[identification]) return
+  pendingTokens[identification].delete(token)
+  if (pendingTokens[identification].size === 0) {
+    delete pendingTokens[identification]
+  }
+  syncLoadingMap()
 }
 
 /**

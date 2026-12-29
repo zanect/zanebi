@@ -966,7 +966,7 @@ export default {
             bus.$emit('set-panel-show-type', 0)
             data.mobileLayout = response.data.mobileLayout
           })
-        })
+        }, false)
       }
     },
     nodeExpand(data) {

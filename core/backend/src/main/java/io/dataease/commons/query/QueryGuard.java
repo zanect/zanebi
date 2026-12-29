@@ -20,8 +20,11 @@ public class QueryGuard {
     @Value("${dataease.query.max-data-bytes:33554432}")
     private long maxDataBytes;
 
-    @Value("${dataease.query.max-concurrent:2}")
+    @Value("${dataease.query.max-concurrent:8}")
     private int maxConcurrent;
+
+    @Value("${dataease.query.max-concurrent-preview:2}")
+    private int maxConcurrentPreview;
 
     @Value("${dataease.query.pull-page-size:500}")
     private long pullPageSize;
@@ -30,26 +33,39 @@ public class QueryGuard {
     private long acquireTimeoutMs;
 
     private Semaphore semaphore;
+    private Semaphore previewSemaphore;
 
     @PostConstruct
     public void init() {
         semaphore = new Semaphore(Math.max(1, maxConcurrent), true);
+        previewSemaphore = new Semaphore(Math.max(1, maxConcurrentPreview), true);
     }
 
     public Permit acquire() {
         if (semaphore == null) {
             init();
         }
+        return acquire(semaphore);
+    }
+
+    public Permit acquirePreview() {
+        if (previewSemaphore == null) {
+            init();
+        }
+        return acquire(previewSemaphore);
+    }
+
+    private Permit acquire(Semaphore target) {
         boolean acquired = false;
         try {
-            acquired = semaphore.tryAcquire(Math.max(0L, acquireTimeoutMs), TimeUnit.MILLISECONDS);
+            acquired = target.tryAcquire(Math.max(0L, acquireTimeoutMs), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
         if (!acquired) {
             DataEaseException.throwException(Translator.get("i18n_query_concurrency_limit"));
         }
-        return new Permit();
+        return new Permit(target);
     }
 
     public long getMaxRows() {
@@ -112,13 +128,18 @@ public class QueryGuard {
     }
 
     public final class Permit implements AutoCloseable {
+        private final Semaphore owner;
         private boolean released;
+
+        private Permit(Semaphore owner) {
+            this.owner = owner;
+        }
 
         @Override
         public void close() {
             if (!released) {
                 released = true;
-                semaphore.release();
+                owner.release();
             }
         }
     }

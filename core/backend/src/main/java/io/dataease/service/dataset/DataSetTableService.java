@@ -574,7 +574,7 @@ public class DataSetTableService {
 
     public Map<String, Object> getPreviewData(DataSetTableRequest dataSetTableRequest, Integer page, Integer pageSize,
                                               List<DatasetTableField> extFields, DatasetRowPermissionsTreeObj extTree) throws Exception {
-        try (QueryGuard.Permit ignored = queryGuard.acquire()) {
+        try (QueryGuard.Permit ignored = queryGuard.acquirePreview()) {
         Map<String, Object> map = new HashMap<>();
         String syncStatus = "";
         DatasetTableField datasetTableField = DatasetTableField.builder().tableId(dataSetTableRequest.getId())

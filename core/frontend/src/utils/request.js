@@ -48,6 +48,12 @@ let service = axios.create({
   timeout: time ? time * 1000 : 10000
 })
 
+const hideLoadingByConfig = config => {
+  if (config && config.loading && config.loadingToken) {
+    tryHideLoading(config.loadingPath, config.loadingToken)
+  }
+}
+
 // request interceptor
 service.interceptors.request.use(
   config => {
@@ -73,16 +79,22 @@ service.interceptors.request.use(
       const lang = i18n.locale.replace('_', '-')
       config.headers['Accept-Language'] = lang
     }
-    config.loading && tryShowLoading(store.getters.currentPath)
+    if (config.loading) {
+      config.loadingPath = store.getters.currentPath
+      config.loadingToken = tryShowLoading(config.loadingPath)
+    }
 
     config.cancelToken = new CancelToken(function executor(c) {
-      Vue.prototype.$currentHttpRequestList.set(config.url, c)
+      Vue.prototype.$currentHttpRequestList.set(config.url, reason => {
+        hideLoadingByConfig(config)
+        c(reason)
+      })
     })
 
     return config
   },
   error => {
-    error.config.loading && tryHideLoading(store.getters.currentPath)
+    hideLoadingByConfig(error && error.config)
     return Promise.reject(error)
   }
 )
@@ -96,7 +108,7 @@ service.setTimeOut = time => {
 
 // 请根据实际需求修改
 service.interceptors.response.use(response => {
-  response.config.loading && tryHideLoading(store.getters.currentPath)
+  hideLoadingByConfig(response.config)
   checkAuth(response)
   Vue.prototype.$currentHttpRequestList.delete(response.config.url)
   if (checkDownError(response)) {
@@ -105,8 +117,12 @@ service.interceptors.response.use(response => {
   return response.data
 }, error => {
   const config = error.response && error.response.config || error.config
-  const headers = error.response && error.response.headers || error.response || config.headers
-  config.loading && tryHideLoading(store.getters.currentPath)
+  const headers = error.response && error.response.headers || error.response || (config && config.headers)
+  hideLoadingByConfig(config)
+
+  if (!config) {
+    return Promise.reject(error)
+  }
 
   let msg = ''
 
