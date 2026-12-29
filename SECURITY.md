@@ -1,11 +1,15 @@
 # 安全说明
 
-如果你发现安全问题，请通过项目内部维护渠道直接联系维护者，不要在公开的 issue 或讨论中披露漏洞细节。
+如果您发现安全问题，请直接联系我：
 
-反馈时请尽量包含：
+- zane010xx@gmail.com
 
-- 问题影响的版本与模块
-- 复现步骤或验证方式
-- 可能的影响范围
+感谢您的支持！
 
-感谢你的支持。
+# Security Policy
+
+All security bugs should be reported to the contact as below:
+
+- zane010xx@gmail.com
+
+Thanks for your support!
