@@ -19,3 +19,8 @@ services:
       - ${DE_BASE}/dataease/data/mysql:/var/lib/mysql
     networks:
       - dataease-network
+
+  dataease:
+    depends_on:
+      mysql:
+        condition: service_healthy

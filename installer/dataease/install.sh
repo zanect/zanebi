@@ -33,6 +33,16 @@ else
 fi
 set +a
 
+CONF_IMAGE_TAG=$(grep "^DE_IMAGE_TAG=" "${CURRENT_DIR}/install.conf" | cut -d'=' -f2-)
+if [ -n "${CONF_IMAGE_TAG}" ]; then
+   DE_IMAGE_TAG="${CONF_IMAGE_TAG}"
+fi
+export DE_IMAGE_TAG
+if [ -z "${DE_IMAGE_TAG}" ]; then
+   log "未配置 DE_IMAGE_TAG，请在 install.conf 中设置 ZaneBI 镜像版本"
+   exit 1
+fi
+
 DE_RUN_BASE=$DE_BASE/dataease
 conf_folder=${DE_RUN_BASE}/conf
 templates_folder=${DE_RUN_BASE}/templates
@@ -147,6 +157,21 @@ if [[ $available_disk -lt 20480 ]];then
    log "\033[31m[警告] ZaneBI 运行目录所在磁盘剩余空间不足 20G 可能无法正常启动!\033[0m"
 fi
 
+if [ "$INSTALL_TYPE" = "upgrade" ]; then
+   backup_dir="${DE_RUN_BASE}/backup/upgrade-$(date +%Y%m%d%H%M%S)"
+   mkdir -p "$backup_dir"
+   for backup_item in .env docker-compose.yml docker-compose-doris.yml docker-compose-kettle.yml docker-compose-mysql.yml dectl; do
+      if [ -f "${DE_RUN_BASE}/${backup_item}" ]; then
+         cp -a "${DE_RUN_BASE}/${backup_item}" "$backup_dir/"
+      fi
+   done
+   if [ -f "$dataease_conf" ]; then
+      mkdir -p "$backup_dir/conf"
+      cp -a "$dataease_conf" "$backup_dir/conf/"
+   fi
+   log "升级前已备份运行配置到 $backup_dir"
+fi
+
 cp -r ./dataease/* ${DE_RUN_BASE}/
 
 cd $DE_RUN_BASE
@@ -178,13 +203,16 @@ if [ ${DE_EXTERNAL_MYSQL} = "false" ]; then
    export DE_MYSQL_HOST=$mysql_container_name
    export DE_MYSQL_PORT=3306
    sed -i "s/^    container_name: mysql/    container_name: ${DE_MYSQL_HOST}/g" docker-compose-mysql.yml
-else
-   sed -i -e "/^    depends_on/,+2d" docker-compose.yml
 fi
 
 log "拷贝配置文件模板文件  -> $conf_folder"
 if [[ -f $dataease_conf ]]; then
    grep "redis" $dataease_conf >> $templates_folder/dataease.properties
+   old_init_sql=$(grep -m 1 "^[[:space:]]*spring.datasource.hikari.connection-init-sql=" $dataease_conf)
+   new_init_sql=$(grep -m 1 "^[[:space:]]*spring.datasource.hikari.connection-init-sql=" $templates_folder/dataease.properties)
+   if [ -n "$old_init_sql" ] && [ "$old_init_sql" != "$new_init_sql" ]; then
+      echo "$old_init_sql" >> $templates_folder/dataease.properties
+   fi
 fi
 cd $DE_RUN_BASE
 cp -r $templates_folder/* $conf_folder

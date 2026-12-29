@@ -52,7 +52,7 @@ function usage() {
    echo "  uninstall    卸载 ZaneBI 服务"
    echo "  upgrade      升级 ZaneBI 服务"
    echo "  version      查看 ZaneBI 版本信息"
-   echo "  clear-images 清理 ZaneBI 旧版本的相关镜像"
+   echo "  clear-images 查看旧版本镜像清理提示（不自动删除）"
    echo "  clear-logs   清理 ZaneBI 历史日志以及 Doris 临时日志"
 }
 function _healthcheck() {
@@ -130,40 +130,33 @@ function uninstall() {
    echo
    cd ${DE_BASE}/dataease; ${compose_cmd} ${compose_files} down -v ${target}
 }
+function _compose_image_ref() {
+   image_ref=$(awk '/^[[:space:]]+image:/{print $2; exit}' "${DE_BASE}/dataease/docker-compose.yml")
+   image_ref=${image_ref#\"}
+   image_ref=${image_ref%\"}
+   image_ref=${image_ref#\'}
+   image_ref=${image_ref%\'}
+   image_ref=${image_ref/\$\{DE_IMAGE_TAG\}/$DE_IMAGE_TAG}
+   printf '%s\n' "${image_ref}"
+}
 function version() {
    echo
-   de_version=$(grep "^    image:.*/dataease:" ${DE_BASE}/dataease/docker-compose.yml | awk -F'dataease:' '{print $2}')
-   echo $de_version
-}
-function _clear_component_docker_images() {
-   component=$1
-   compose_file=${DE_BASE}/dataease/docker-compose-${component}.yml
-   if [ $1 = "dataease" ];then
-      compose_file=${DE_BASE}/dataease/docker-compose.yml
+   local image_ref image_tag
+   image_ref=$(_compose_image_ref)
+   image_tag=${image_ref##*:}
+   if [ -z "${image_ref}" ] || [ -z "${image_tag}" ] || [ "${image_tag}" = "${image_ref}" ]; then
+      echo "未找到镜像配置"
+      return 1
    fi
-   component_image_defined=$(grep "^    image:.*/$component:" ${compose_file} | uniq)
-   component_version=$(echo ${component_image_defined} | awk -F"${component}:" '{print $2}' | uniq)
-   component_image=$(echo ${component_image_defined} | awk -F'image: ' '{print $2}' | awk -F':' '{print $1}')
-
-   if test -z $(docker images | grep "dataease" | grep "$component_image" | grep -v " $component_version "); then
-      echo "$component_image 不存在旧版本镜像"
-   else
-      echo "清理${component}镜像"
-      docker rmi $(docker images | grep "dataease" | grep "$component_image" | grep -v " $component_version " | awk -F' ' '{print $1":"$2}')
-      echo "清理完毕"
-   fi
+   echo "${image_tag}"
 }
 function clear_images() {
    echo
-   _clear_component_docker_images 'dataease'
-   _clear_component_docker_images 'doris'
-   _clear_component_docker_images 'kettle'
-   _clear_component_docker_images 'mysql'
-   if test ! -z "$(docker images -f dangling=true -q)"; then
-      echo "清理虚悬镜像"
-      docker rmi $(docker images -f dangling=true -q)
-      echo "清理完毕"
-   fi
+   local image_ref
+   image_ref=$(_compose_image_ref)
+   echo "当前部署镜像: ${image_ref:-未知}"
+   echo "为保护观察期回滚镜像，本环境已禁用自动清理。"
+   echo "如需清理旧镜像，请先人工核对 docker images 后再执行 docker rmi。"
 }
 function clear_logs() {
    echo "开始清理 ZaneBI 历史日志"

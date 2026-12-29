@@ -2,11 +2,15 @@ version: '2.1'
 services:
 
   dataease:
-    image: registry.cn-qingdao.aliyuncs.com/dataease/dataease:DE_TAG
+    image: zanebi:${DE_IMAGE_TAG}
     container_name: dataease
     ports:
       - ${DE_PORT}:8081
-    mem_limit: 4096m
+    restart: always
+    cpus: 3
+    mem_limit: 6144m
+    environment:
+      - DORIS_HOME=/opt/apache-doris
     volumes:
       - ${DE_BASE}/dataease/conf:/opt/dataease/conf
       - ${DE_BASE}/dataease/logs:/opt/dataease/logs
@@ -18,9 +22,6 @@ services:
       - ${DE_BASE}/dataease/data/business:/opt/dataease/data/business
       - ${DE_BASE}/dataease/data/ehcache:/opt/dataease/data/ehcache
     shm_size: 1gb
-    depends_on:
-      mysql:
-        condition: service_healthy
     networks:
       - dataease-network
 
